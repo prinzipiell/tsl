@@ -1,0 +1,21 @@
+#messages ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#messages h3 + ul {
+  margin-top: 6px;
+}
+#messages ul + h3 {
+  margin-top: 16px;
+}
+#messages li {
+  display: grid;
+  grid-template-columns: var(--k, 2ch) 1fr;
+  gap: 12px;
+  padding: 2px 0;
+}
+#messages li > :last-child {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

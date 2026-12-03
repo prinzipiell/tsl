@@ -1,0 +1,213 @@
+/* #nav: a slim fixed bar that slides in past the intro, with a gradient scroll-progress line under it */
+
+#nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  font-size: 12.5px;
+  transform: translateY(calc(-100% - 4px));
+  transition: transform 0.45s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+#nav.is-shown,
+#nav:focus-within {
+  transform: none;
+}
+
+#nav .nav-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 52px;
+  padding: 0 var(--gutter);
+  background: rgba(4, 8, 12, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  border-bottom: 1px solid var(--line);
+}
+
+#nav .nav-mark {
+  flex: none;
+  font-weight: 700;
+  color: #f1f5f9;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#nav .nav-mark:hover {
+  color: var(--mint);
+}
+#nav .nav-prompt {
+  color: var(--teal);
+  text-shadow: 0 0 10px rgba(45, 212, 191, 0.5);
+}
+
+#nav .nav-list {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#nav .nav-list a {
+  display: flex;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 7px;
+  color: var(--dim);
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+#nav .nav-list a:hover {
+  color: var(--mint);
+  background: rgba(94, 234, 212, 0.05);
+}
+#nav .nav-no {
+  font-size: 11px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+#nav .nav-name {
+  margin-left: 0.8ch;
+}
+#nav .nav-list a[aria-current] {
+  color: var(--mint);
+  background: rgba(94, 234, 212, 0.08);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+#nav .nav-list a[aria-current] .nav-no {
+  color: var(--teal);
+}
+
+#nav .nav-gh {
+  flex: none;
+  color: var(--dim);
+  text-decoration: none;
+  white-space: nowrap;
+}
+#nav .nav-gh:hover {
+  color: var(--mint);
+}
+
+#nav .nav-toggle {
+  display: none;
+}
+
+#nav .nav-progress {
+  position: relative;
+  height: 2px;
+  background: rgba(94, 234, 212, 0.07);
+}
+#nav .nav-progress-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--tint);
+  box-shadow: 0 0 10px rgba(45, 212, 191, 0.55);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* Medium screens: numbers only, the current part's name unfolding beside its number */
+@media (min-width: 761px) and (max-width: 1179px) {
+  #nav .nav-list a {
+    padding: 6px 8px;
+  }
+  #nav .nav-name {
+    display: inline-block;
+    max-width: 0;
+    margin-left: 0;
+    overflow: hidden;
+    opacity: 0;
+    vertical-align: bottom;
+    transition:
+      max-width 0.35s ease,
+      margin-left 0.35s ease,
+      opacity 0.25s ease;
+  }
+  #nav .nav-list a[aria-current] .nav-name {
+    max-width: 14ch;
+    margin-left: 0.8ch;
+    opacity: 1;
+  }
+}
+
+/* Narrow screens: the current part's name, which opens the list */
+@media (max-width: 760px) {
+  #nav .nav-bar {
+    height: 46px;
+  }
+  #nav .nav-mark,
+  #nav .nav-gh {
+    display: none;
+  }
+  #nav .nav-toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 1ch;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #f1f5f9;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  #nav .nav-toggle:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: -2px;
+  }
+  #nav .nav-toggle-no {
+    color: var(--teal);
+    font-weight: 400;
+  }
+  #nav .nav-toggle-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #nav .nav-caret {
+    margin-left: auto;
+    color: var(--dim);
+    transition: transform 0.25s ease;
+  }
+  #nav.is-open .nav-caret {
+    transform: rotate(180deg);
+  }
+  #nav .nav-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px var(--gutter) 16px;
+    background: rgba(4, 8, 12, 0.96);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 24px 40px -20px rgba(0, 0, 0, 0.9);
+  }
+  #nav.is-open .nav-list {
+    display: flex;
+  }
+  #nav .nav-list a {
+    padding: 9px 10px;
+    font-size: 14px;
+  }
+  #nav .nav-name {
+    margin-left: 1.2ch;
+  }
+}

@@ -1,0 +1,23 @@
+#memory svg {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+#memory rect {
+  stroke: var(--bg2);
+}
+#memory svg text {
+  fill: var(--bg2);
+  font-size: 11px;
+  pointer-events: none;
+}
+#memory svg.lit g:not(.on) {
+  opacity: 0.25;
+}
+#memory .tools {
+  margin-bottom: 10px;
+}
+#memory input {
+  flex: 0 1 28ch;
+  min-width: 0;
+}

@@ -1,0 +1,46 @@
+/* Heatmaps: the maps' tabs, each with its preview, then the map's frame and canvas */
+#heatmaps .card > * + * {
+  margin-top: 12px;
+}
+#heatmaps .frame {
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#heatmaps canvas {
+  height: 100%;
+}
+#heatmaps .maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+#heatmaps .maps button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+#heatmaps .maps [aria-pressed='true'] {
+  box-shadow: 0 0 0 1px var(--teal);
+}
+#heatmaps .maps button:not([aria-pressed='true'], :hover) canvas {
+  opacity: 0.55;
+}
+#heatmaps .maps canvas {
+  width: auto;
+  max-width: 100%;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: var(--bg);
+}
+#heatmaps .maps .dim {
+  font-size: 11px;
+  line-height: 1.35;
+}

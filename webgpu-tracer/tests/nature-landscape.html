@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nature landscape</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #cfdde6;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+          "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+          "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+          "lil-gui": "https://cdn.jsdelivr.net/npm/lil-gui@0.21.0/dist/lil-gui.esm.min.js",
+          "stats-gl": "https://cdn.jsdelivr.net/npm/stats-gl@4.2.3/dist/main.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <script type="module">
+/**
+ * Nature landscape: a small benchmark scene for webgpu-trace. A great grassy hill seen from its slope, a dirt path
+ * winding up from the viewer's feet to a towering tree on its crest in the center of the frame: 2M instanced grass
+ * blades swaying in the wind, a 40 m tree with 45k alpha-tested leaf cards in cloud-like tiers, a sun with a 4096
+ * shadow map, ambient occlusion (GTAO) from a depth and normal prepass, bloom, 4× MSAA.
+ * stats-gl shows the frame rate and the CPU's time a frame, and the GPU's where it supports timestamp queries.
+ *
+ *   node webgpu-trace.js tests/nature-landscape.html
+ *   node webgpu-trace.js tests/nature-landscape.html --hide=Tree
+ *
+ * The effects exported below are what webgpu-trace costs by default; the GUI switches them too, and sets the number
+ * of grass blades.
+ */
+import * as THREE from 'three/webgpu'
+import {
+  abs,
+  attribute,
+  cameraPosition,
+  convertToTexture,
+  color,
+  float,
+  Fn,
+  hash,
+  instanceIndex,
+  max,
+  mix,
+  mrt,
+  mx_noise_float,
+  mx_worley_noise_float,
+  normalView,
+  normalViewGeometry,
+  pass,
+  positionGeometry,
+  positionLocal,
+  positionView,
+  positionWorld,
+  positionWorldDirection,
+  screenUV,
+  sin,
+  smoothstep,
+  step,
+  time,
+  uv,
+  varyingProperty,
+  vec2,
+  vec3,
+  vertexColor,
+} from 'three/tsl'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { ao } from 'three/addons/tsl/display/GTAONode.js'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { denoise } from 'three/addons/tsl/display/DenoiseNode.js'
+import GUI from 'lil-gui'
+import Stats from 'stats-gl'
+
+const GRASS_BLADES = 2_000_000
+
+/** A seeded random generator in [0, 1) (mulberry32), so every run draws the same scene. */
+function random(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+// A random number in [0, 1) for grid cell (i, j) and channel k, the same on every run.
+function cellRandom(i, j, k = 0) {
+  let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177)
+  h = Math.imul(h ^ (h >>> 13), 1103515245)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+// Smooth value noise in [0, 1], for patches across the field.
+function valueNoise(x, z) {
+  const [i, j] = [Math.floor(x), Math.floor(z)]
+  const [u, v] = [x - i, z - j].map((f) => f * f * (3 - 2 * f))
+  const top = cellRandom(i, j) + (cellRandom(i + 1, j) - cellRandom(i, j)) * u
+  const bottom = cellRandom(i, j + 1) + (cellRandom(i + 1, j + 1) - cellRandom(i, j + 1)) * u
+  return top + (bottom - top) * v
+}
+
+// Smooth gradient noise in about [-1, 1].
+function noise(x, z) {
+  const [i, j] = [Math.floor(x), Math.floor(z)]
+  const [fx, fz] = [x - i, z - j]
+  const slope = (di, dj) => {
+    const angle = cellRandom(i + di, j + dj, 7) * 2 * Math.PI
+    return Math.cos(angle) * (fx - di) + Math.sin(angle) * (fz - dj)
+  }
+  const [a, b, c, d] = [slope(0, 0), slope(1, 0), slope(0, 1), slope(1, 1)]
+  const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10)
+  const v = fz * fz * fz * (fz * (fz * 6 - 15) + 10)
+  return 1.4 * (a + (b - a) * u + (c - a + (a - b - c + d) * u) * v)
+}
+
+// Octaves of gradient noise, each twice as fine and half as strong.
+function fbm(x, z, octaves) {
+  let sum = 0
+  for (let o = 0, weight = 0.5, scale = 1; o < octaves; o++, weight *= 0.5, scale *= 2.03) {
+    sum += weight * noise(x * scale + 31.7 * o, z * scale - 17.3 * o)
+  }
+  return sum
+}
+
+// 0 at `from`, 1 at `to`, smooth between; `from` may be the larger.
+function ramp(from, to, value) {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
+  return t * t * (3 - 2 * t)
+}
+
+/* ── The land ── */
+
+const SUMMIT = { x: -4, z: 0 }
+
+// (x, z) pushed about by broad noise, so no contour is round.
+const warp = (x, z) => [x + 20 * fbm(x * 0.004, z * 0.004 + 5.3, 2), z + 20 * fbm(x * 0.004 - 3.1, z * 0.004, 2)]
+
+// 1 along the segment from a to b, falling off over `width` meters across it, and by `fall` toward b.
+function ridge(x, z, [ax, az], [bx, bz], width, fall) {
+  const [dx, dz] = [bx - ax, bz - az]
+  const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+  const [ex, ez] = [x - ax - t * dx, z - az - t * dz]
+  return (1 - fall * t) * Math.exp((-0.5 * (ex * ex + ez * ez)) / (width * width))
+}
+
+// How deep in a swale the warped (x, z) lies, 0 to 1. Swales run down the flanks from below the summit, each to its
+// own depth, wandering and widening as they go.
+function swale(x, z) {
+  const [dx, dz] = [x - SUMMIT.x, z - SUMMIT.z]
+  const r = Math.hypot(dx, dz)
+  const reach = ramp(25, 65, r) * (1 - ramp(140, 210, r))
+  if (reach === 0) return 0
+  // noise around a circle that shifts as the radius grows
+  const [cx, cz] = [dx / r, dz / r]
+  const across = noise(1.7 * cx + 0.004 * r + 0.35 * fbm(x * 0.012, z * 0.012, 2), 1.7 * cz - 4.2)
+  const depth = ramp(-0.4, 0.5, noise(1.3 * cx + 7.7, 1.3 * cz))
+  return reach * depth * Math.exp(-((across / 0.3) ** 2))
+}
+
+/**
+ * The land's height at (x, z) before paths wear into it: a great hill, 30 m high, with a lower summit across a col to
+ * its right and a knoll across a saddle to its left, swales down its flanks, rolling ground and hummocks, and far hills
+ * all around.
+ */
+function hill(x, z) {
+  const [wx, wz] = warp(x, z)
+  // the dome, long from back left to front right
+  const [dx, dz] = [wx - SUMMIT.x, wz - SUMMIT.z]
+  const [u, v] = [dx * Math.cos(0.3) + dz * Math.sin(0.3), dz * Math.cos(0.3) - dx * Math.sin(0.3)]
+  let h = 30 * Math.exp(-0.5 * ((u / 80) ** 2 + (v / 66) ** 2))
+  // the lower summit, its ridge falling away behind
+  h += 21 * ridge(wx, wz, [100, -5], [150, -50], 26, 0.5)
+  // the knoll
+  h += 15 * Math.exp(-0.5 * (((wx + 110) / 38) ** 2 + ((wz + 10) / 46) ** 2))
+  h -= 3.4 * swale(wx, wz)
+  h += 1.5 * fbm(x * 0.02, z * 0.02, 3) + 0.3 * fbm(x * 0.11, z * 0.11, 2)
+  const r = Math.hypot(x, z)
+  if (r > 200) h += ramp(200, 380, r) * Math.max(0, 35 + 70 * fbm(x * 0.0025 + 11, z * 0.0025, 4))
+  return h
+}
+
+// How much water gathers at (x, z): above 0 in swales and hollows, below on rises.
+const hollow = (x, z) => swale(...warp(x, z)) - 0.5 * fbm(x * 0.02, z * 0.02, 3)
+
+/* ── Renderer, camera and light ── */
+
+const renderer = new THREE.WebGPURenderer({ antialias: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.setSize(innerWidth, innerHeight)
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFShadowMap
+document.body.appendChild(renderer.domElement)
+await renderer.init()
+
+// the GPU's time from timestamp queries; no compute shaders run, so no compute panel
+const timed = renderer.hasFeature('timestamp-query')
+const stats = new Stats({ trackGPU: timed, samplesLog: 3600 })
+// A 60 FPS first reading starts the FPS graph's scale at 0–60.
+stats.averageFps.logs.push(60)
+document.body.appendChild(stats.dom)
+await stats.init(renderer)
+
+const HORIZON = new THREE.Color('#cfdde6')
+// toward the late sun: high on the left, just out of the frame
+const TO_SUN = new THREE.Vector3(-90, 80, -70).normalize()
+const scene = new THREE.Scene()
+{
+  const sky = mix(color(HORIZON), color('#5f93cc'), positionWorldDirection.y.max(0).pow(0.6))
+  const toward = positionWorldDirection.dot(vec3(...TO_SUN.toArray())).max(0)
+  // a bright core for the bloom to catch, and a warm halo around it
+  scene.backgroundNode = sky.add(color('#ffe0b0').mul(toward.pow(800).mul(40).add(toward.pow(10).mul(0.55))))
+}
+scene.fog = new THREE.Fog(HORIZON, 180, 900)
+
+// standing low on the hill's slope, in the path worn into it, looking up at its crest
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 3000)
+camera.position.set(0, hill(0, 130) + 1.6, 130)
+
+// The crest as the camera sees it: the farthest-up point of the hill along the view. A rounded summit shows only from
+// above it, so from the slope the tree stands just this side of the crest, where it shows from its roots up.
+let crest = 0
+for (let z = -60, steepest = -Infinity; z < camera.position.z - 5; z += 0.25) {
+  const rise = (hill(0, z) - camera.position.y) / (camera.position.z - z)
+  if (rise > steepest) [crest, steepest] = [z, rise]
+}
+const treeBase = new THREE.Vector3(0, hill(0, crest + 1.5), crest + 1.5)
+camera.lookAt(0, treeBase.y + 5, treeBase.z)
+
+// a late sun from the left and behind, aimed at the tree, so its shadow falls down the slope toward the camera
+const sun = new THREE.DirectionalLight('#ffe6c2', 3.6)
+sun.target.position.copy(treeBase)
+sun.position.copy(sun.target.position).addScaledVector(TO_SUN, 140)
+sun.castShadow = true
+sun.shadow.mapSize.setScalar(4096)
+Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 400 })
+sun.shadow.bias = -0.0004
+sun.shadow.normalBias = 0.05
+scene.add(sun, sun.target, new THREE.HemisphereLight('#c4dcf4', '#4b5a2a', 1.4))
+
+/* ── The path ── */
+
+// Points along a Catmull-Rom spline through `points` [x, z], `steps` a span.
+function spline(points, steps = 8) {
+  const out = []
+  for (let k = 0; k < points.length - 1; k++) {
+    const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((d) => points[Math.min(points.length - 1, Math.max(0, k + d))])
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps
+      out.push(
+        [0, 1].map(
+          (a) =>
+            p1[a] +
+            0.5 *
+              ((p2[a] - p0[a]) * t +
+                (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t * t +
+                (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * t * t * t),
+        ),
+      )
+    }
+  }
+  out.push(points.at(-1))
+  return out
+}
+
+/**
+ * The wear of paths on a grid of `step` meters: the signed distance to the nearest path's edge, negative on one. A path
+ * is its centerline's points [x, z] and its half-width at a length along it; its edges fray by up to 0.3 m. `at(x, z)`
+ * reads it, `reach` meters off every path.
+ */
+function wear(paths, step = 0.2, reach = 4) {
+  const all = paths.flatMap(({ points }) => points)
+  const margin = reach + 8
+  const [x0, z0] = [0, 1].map((a) => Math.min(...all.map((p) => p[a])) - margin)
+  const [x1, z1] = [0, 1].map((a) => Math.max(...all.map((p) => p[a])) + margin)
+  const [width, height] = [Math.ceil((x1 - x0) / step), Math.ceil((z1 - z0) / step)]
+  const field = new Float32Array(width * height).fill(reach)
+  const cell = (value, origin, count) => Math.min(count - 1, Math.max(0, Math.floor((value - origin) / step)))
+  for (const { points, halfWidth } of paths) {
+    let along = 0
+    for (let k = 0; k < Math.max(1, points.length - 1); k++) {
+      const [a, b] = [points[k], points[k + 1] ?? points[k]]
+      const [dx, dz] = [b[0] - a[0], b[1] - a[1]]
+      const length = Math.hypot(dx, dz)
+      const extent = Math.max(halfWidth(along), halfWidth(along + length)) + reach
+      const [left, right] = [Math.min(a[0], b[0]) - extent, Math.max(a[0], b[0]) + extent]
+      const [back, front] = [Math.min(a[1], b[1]) - extent, Math.max(a[1], b[1]) + extent]
+      for (let j = cell(back, z0, height); j <= cell(front, z0, height); j++) {
+        for (let i = cell(left, x0, width); i <= cell(right, x0, width); i++) {
+          const [x, z] = [x0 + (i + 0.5) * step, z0 + (j + 0.5) * step]
+          const t = length ? Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (length * length))) : 0
+          const d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) - halfWidth(along + t * length)
+          field[j * width + i] = Math.min(field[j * width + i], d)
+        }
+      }
+      along += length
+    }
+  }
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      const [x, z] = [x0 + (i + 0.5) * step, z0 + (j + 0.5) * step]
+      if (field[j * width + i] < reach) field[j * width + i] += 0.4 * fbm(x * 0.7, z * 0.7, 2)
+    }
+  }
+  const at = (x, z) => {
+    const [fx, fz] = [(x - x0) / step - 0.5, (z - z0) / step - 0.5]
+    const [i, j] = [Math.floor(fx), Math.floor(fz)]
+    if (i < 0 || j < 0 || i >= width - 1 || j >= height - 1) return reach
+    const [u, v, k] = [fx - i, fz - j, j * width + i]
+    const top = field[k] + (field[k + 1] - field[k]) * u
+    const bottom = field[k + width] + (field[k + width + 1] - field[k + width]) * u
+    return top + (bottom - top) * v
+  }
+  return { at }
+}
+
+// From the viewer's feet up to the tree, swinging right then left; a fainter trail forking off to the left, across the
+// slope, and fading into the grass; and bare earth around the trunk.
+const paths = (() => {
+  const [from, to] = [
+    [camera.position.x + 0.3, camera.position.z + 8],
+    [treeBase.x, treeBase.z + 5],
+  ]
+  // the way along, and the swing sideways from the straight line, in meters
+  const swings = [[0, 0], [0.12, 0.3], [0.22, 2.5], [0.38, 8], [0.55, 2], [0.7, -7], [0.86, -4], [1, 0]]
+  const main = spline(swings.map(([f, side]) => [0, 1].map((a) => from[a] + (to[a] - from[a]) * f + (a ? 0 : side))))
+  const [x, z] = main[Math.round(main.length * 0.2)]
+  const trail = spline([[x, z], [x - 8, z - 6], [-25, z - 14], [-50, z - 20], [-80, z - 22]])
+  return wear([
+    { points: main, halfWidth: (s) => 0.85 + 0.2 * noise(s * 0.05, 3.7) },
+    { points: trail, halfWidth: (s) => 0.55 * (1 - ramp(30, 90, s)) },
+    { points: [[treeBase.x, treeBase.z]], halfWidth: () => 6.5 },
+  ])
+})()
+
+/* ── The hill ── */
+
+// Coordinates from `from` to `to`, `step` meters apart at `center` and 3% of a step more for each meter away from it.
+function axis(center, from, to, step) {
+  const coords = [center]
+  for (let x = center; x < to; ) coords.push((x = Math.min(to, x + step * (1 + 0.03 * (x - center)))))
+  for (let x = center; x > from; ) coords.unshift((x = Math.max(from, x - step * (1 + 0.03 * (center - x)))))
+  return coords
+}
+
+// The cell of the sorted `coords` that holds v, and how far across it v lies.
+function locate(coords, v) {
+  let [low, high] = [0, coords.length - 1]
+  while (high - low > 1) {
+    const middle = (low + high) >> 1
+    if (coords[middle] > v) high = middle
+    else low = middle
+  }
+  return [low, Math.min(1, Math.max(0, (v - coords[low]) / (coords[low + 1] - coords[low])))]
+}
+
+/**
+ * The ground on a grid, finest around the viewer, and at each corner its height, trodden 15 cm in on the paths, its
+ * normal, its hollow and the paths' wear. `at(x, z)` interpolates the height, normal and hollow between them.
+ */
+function landGrid() {
+  const xs = axis(0, -1000, 1000, 0.4)
+  const zs = axis(camera.position.z, -1000, 400, 0.4)
+  const [nx, nz] = [xs.length, zs.length]
+  const [heights, hollows, worn] = [0, 0, 0].map(() => new Float32Array(nx * nz))
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      const k = j * nx + i
+      worn[k] = paths.at(xs[i], zs[j])
+      heights[k] = hill(xs[i], zs[j]) - 0.15 * ramp(0.2, -0.7, worn[k])
+      hollows[k] = hollow(xs[i], zs[j])
+    }
+  }
+  const normals = new Float32Array(nx * nz * 3)
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      const [i0, i1] = [Math.max(0, i - 1), Math.min(nx - 1, i + 1)]
+      const [j0, j1] = [Math.max(0, j - 1), Math.min(nz - 1, j + 1)]
+      const dx = (heights[j * nx + i1] - heights[j * nx + i0]) / (xs[i1] - xs[i0])
+      const dz = (heights[j1 * nx + i] - heights[j0 * nx + i]) / (zs[j1] - zs[j0])
+      const length = Math.hypot(dx, 1, dz)
+      normals.set([-dx / length, 1 / length, -dz / length], (j * nx + i) * 3)
+    }
+  }
+  const sample = { y: 0, normal: new THREE.Vector3(), hollow: 0 }
+  const at = (x, z) => {
+    const [i, u] = locate(xs, x)
+    const [j, v] = locate(zs, z)
+    sample.y = sample.hollow = 0
+    sample.normal.set(0, 0, 0)
+    for (const [k, weight] of [
+      [j * nx + i, (1 - u) * (1 - v)],
+      [j * nx + i + 1, u * (1 - v)],
+      [(j + 1) * nx + i, (1 - u) * v],
+      [(j + 1) * nx + i + 1, u * v],
+    ]) {
+      sample.y += weight * heights[k]
+      sample.hollow += weight * hollows[k]
+      sample.normal.x += weight * normals[k * 3]
+      sample.normal.y += weight * normals[k * 3 + 1]
+      sample.normal.z += weight * normals[k * 3 + 2]
+    }
+    sample.normal.normalize()
+    return sample
+  }
+  return { xs, zs, heights, normals, worn, at }
+}
+const land = landGrid()
+
+function groundGeometry({ xs, zs, heights, normals, worn }) {
+  const [nx, nz] = [xs.length, zs.length]
+  const positions = new Float32Array(nx * nz * 3)
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) positions.set([xs[i], heights[j * nx + i], zs[j]], (j * nx + i) * 3)
+  }
+  // two triangles a cell, wound counterclockwise seen from above
+  const index = new Uint32Array((nx - 1) * (nz - 1) * 6)
+  for (let j = 0, n = 0; j < nz - 1; j++) {
+    for (let i = 0; i < nx - 1; i++, n += 6) {
+      const [a, c] = [j * nx + i, (j + 1) * nx + i]
+      index.set([a, c, a + 1, a + 1, c, c + 1], n)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3))
+  geometry.setAttribute('worn', new THREE.BufferAttribute(worn, 1))
+  geometry.setIndex(new THREE.BufferAttribute(index, 1))
+  return geometry
+}
+
+// A surface's view-space normal bumped by a height in meters, from how the height and the surface change across the
+// screen.
+const bump = Fn(([height]) => {
+  const [dx, dy] = [positionView.dFdx(), positionView.dFdy()]
+  const normal = normalViewGeometry.normalize()
+  const [r1, r2] = [dy.cross(normal), normal.cross(dx)]
+  const det = dx.dot(r1)
+  const slope = r1.mul(height.dFdx()).add(r2.mul(height.dFdy()))
+  return det.abs().max(1e-9).mul(normal).sub(det.sign().mul(slope)).normalize()
+})
+
+function createGround() {
+  const soil = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 })
+  soil.name = 'Hill'
+  const p = positionWorld.xz
+  // the paths' edges, frayed finer than the grid
+  const fray = mx_noise_float(p.mul(2.5)).mul(0.12).add(mx_noise_float(p.mul(9)).mul(0.04))
+  const edge = attribute('worn', 'float').add(fray)
+  const bare = smoothstep(-0.12, 0.08, edge).oneMinus()
+  // dark as the blades' roots, so the ground between them reads as shade; trampled to mud along the paths, and green
+  // as the grass far off, where no blades grow
+  const roots = mix(color('#1a3a0e'), color('#2f5717'), mx_noise_float(positionWorld.mul(0.12)).mul(0.5).add(0.5))
+  const trampled = mix(roots, color('#3a3519'), smoothstep(0, 0.8, edge).oneMinus())
+  const patches = mx_noise_float(p.mul(0.04)).add(mx_noise_float(p.mul(0.15)).mul(0.5))
+  const far = mix(color('#36521e'), color('#4f6427'), patches)
+  const meadow = mix(trampled, far, smoothstep(90, 170, positionWorld.distance(cameraPosition)))
+  // packed earth, damp in patches and dustier where most feet go, with pebbles trodden into it
+  const grain = mx_noise_float(p.mul(1.6)).mul(0.5).add(0.5)
+  const pebbles = smoothstep(0.1, 0.22, mx_worley_noise_float(p.mul(3.5)))
+    .oneMinus()
+    .mul(smoothstep(-0.2, 0.4, mx_noise_float(p.mul(0.7))))
+  const damp = smoothstep(-0.1, 0.5, mx_noise_float(p.mul(0.35)))
+  const dust = smoothstep(-0.8, -0.3, edge).oneMinus()
+  const loam = mix(color('#3b2f24'), color('#6e5e4b'), grain).mul(mix(1, 0.7, damp)).mul(mix(1, 1.15, dust))
+  const earth = mix(loam, color('#8a8378'), pebbles.mul(0.7))
+  soil.colorNode = mix(meadow, earth, bare)
+  soil.normalNode = bump(grain.mul(0.03).add(pebbles.mul(0.025)).mul(bare))
+
+  const ground = new THREE.Mesh(groundGeometry(land), soil)
+  ground.name = 'Hill'
+  ground.receiveShadow = true
+  return ground
+}
+scene.add(createGround())
+
+/* ── The tree ── */
+
+// A world tree: a fluted trunk twisting up into four leaders around a central one, long limbs reaching out from them,
+// and tiers of cloud-like foliage pads on their tips with open air between. Each tier: its height, its pads, their
+// distance from the axis, radius and half-thickness, and their turn from the camera's side, in steps between pads.
+const TIERS = [
+  { y: 16.5, count: 7, distance: 22, radius: 7, thickness: 1.8, turn: 0.5 },
+  { y: 23.5, count: 6, distance: 15, radius: 6, thickness: 1.7, turn: 0.5 },
+  { y: 30.5, count: 4, distance: 8, radius: 4.8, thickness: 1.6, turn: 0.5 },
+  { y: 38.5, count: 1, distance: 0, radius: 5.8, thickness: 1.7, turn: 0 },
+]
+const TWIST = 0.08 // how fast the leaders and the trunk's flutes turn, in radians a meter
+const LEAF_DENSITY = 30 // leaf cards in a clump, per square meter of its radius
+const BARK = new THREE.Color('#5f5246')
+
+// Points along a quadratic Bézier from a toward b to c, wandering off it by up to `gnarl` meters midway.
+function bend(a, b, c, steps, gnarl, next) {
+  const [p, q, r] = [next() * 6.3, next() * 6.3, next() * 6.3]
+  const points = []
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const wander = new THREE.Vector3(Math.sin(7 * t + p), 0.6 * Math.sin(9 * t + q), Math.sin(8 * t + r))
+    points.push(
+      a
+        .clone()
+        .multiplyScalar((1 - t) * (1 - t))
+        .addScaledVector(b, 2 * t * (1 - t))
+        .addScaledVector(c, t * t)
+        .addScaledVector(wander, Math.sin(Math.PI * t) * gnarl),
+    )
+  }
+  return points
+}
+
+// `count` radii tapering from `from` to `to`.
+const taper = (count, from, to, power = 1) =>
+  Array.from({ length: count }, (_, i) => from + (to - from) * (i / (count - 1)) ** power)
+
+// A tube along `points`, `radii` at each, colored `tint`. `shape(offset, point)` scales the radius around a ring, and
+// the grooves it carves are darker. The rings follow the path without twisting (parallel transport).
+function tube(points, radii, segments, tint, shape = () => 1) {
+  const positions = []
+  const colors = []
+  const index = []
+  const tangent = new THREE.Vector3()
+  const previous = new THREE.Vector3()
+  const normal = new THREE.Vector3()
+  const binormal = new THREE.Vector3()
+  const offset = new THREE.Vector3()
+  const turn = new THREE.Quaternion()
+  for (let i = 0; i < points.length; i++) {
+    tangent.subVectors(points[Math.min(points.length - 1, i + 1)], points[Math.max(0, i - 1)]).normalize()
+    if (i === 0) normal.set(...(Math.abs(tangent.y) < 0.9 ? [0, 1, 0] : [1, 0, 0])).cross(tangent)
+    else normal.applyQuaternion(turn.setFromUnitVectors(previous, tangent))
+    normal.addScaledVector(tangent, -normal.dot(tangent)).normalize()
+    binormal.crossVectors(tangent, normal)
+    previous.copy(tangent)
+    for (let s = 0; s < segments; s++) {
+      const angle = (s / segments) * Math.PI * 2
+      offset.copy(normal).multiplyScalar(Math.cos(angle)).addScaledVector(binormal, Math.sin(angle))
+      const scale = shape(offset, points[i])
+      positions.push(...offset.clone().multiplyScalar(radii[i] * scale).add(points[i]).toArray())
+      const shade = Math.min(1.15, Math.max(0.5, 1 + 1.4 * (scale - 1)))
+      colors.push(tint.r * shade, tint.g * shade, tint.b * shade)
+    }
+  }
+  // wound counterclockwise seen from outside
+  for (let i = 0; i < points.length - 1; i++) {
+    for (let s = 0; s < segments; s++) {
+      const a = i * segments + s
+      const b = i * segments + ((s + 1) % segments)
+      index.push(a, b, a + segments, b, b + segments, a + segments)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+// How much of the sun reaches `point` through the pads' foliage, each an ellipsoid thinning the light along its chord.
+function sunlight(point, pads, toSun) {
+  let path = 0
+  for (const { center, radius, thickness } of pads) {
+    const o = [(point.x - center.x) / radius, (point.y - center.y) / thickness, (point.z - center.z) / radius]
+    const d = [toSun.x / radius, toSun.y / thickness, toSun.z / radius]
+    const a = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]
+    const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2]
+    const c = o[0] * o[0] + o[1] * o[1] + o[2] * o[2] - 1
+    const reach = b * b - a * c
+    if (reach <= 0) continue
+    const root = Math.sqrt(reach)
+    path += Math.max(0, (-b + root) / a - Math.max(0, (-b - root) / a))
+  }
+  return Math.exp(-0.35 * path)
+}
+
+// Leaf cards through each clump, a cloud with a flat underside. Their normals point out of the clump and its pad,
+// they darken deeper in and lower down, each pad has its own tone, and `sunlight` keeps how much sun reaches them
+// through the foliage.
+function leafCards(clumps, pads, toSun, next) {
+  const positions = []
+  const normals = []
+  const colors = []
+  const uvs = []
+  const light = []
+  const index = []
+  const [green, olive, tint] = [new THREE.Color('#3b5e22'), new THREE.Color('#6b7a2c'), new THREE.Color()]
+  const rotation = new THREE.Quaternion()
+  const euler = new THREE.Euler()
+  const [dir, card, out, n, corner] = Array.from({ length: 5 }, () => new THREE.Vector3())
+  for (const { pad, center, radius } of clumps) {
+    for (let k = 0; k < Math.round(radius * radius * LEAF_DENSITY); k++) {
+      do dir.set(next() * 2 - 1, next() * 2 - 1, next() * 2 - 1)
+      while (dir.lengthSq() > 1 || dir.lengthSq() < 0.01)
+      dir.normalize()
+      const depth = 0.5 + 0.5 * Math.sqrt(next())
+      card.copy(dir).multiplyScalar(radius * depth)
+      card.y *= card.y > 0 ? 0.7 : 0.3
+      card.add(center)
+      out.subVectors(card, pad.center)
+      out.set(out.x / pad.radius ** 2, out.y / pad.thickness ** 2, out.z / pad.radius ** 2).normalize()
+      n.addVectors(dir, out)
+      n.setY(n.y + 0.25).normalize()
+      const sun = sunlight(card, pads, toSun)
+      const shade = (0.45 + 0.55 * depth) * (0.68 + 0.32 * n.y) * (0.85 + 0.3 * next()) * (0.8 + 0.3 * sun)
+      tint.copy(green).lerp(olive, 0.6 * next() * next() + 0.3 * pad.tone)
+      tint.multiplyScalar(shade * (0.88 + 0.24 * pad.tone))
+      const size = 1.1 + 0.5 * next()
+      rotation.setFromEuler(euler.set(next() * Math.PI, next() * Math.PI * 2, next() * Math.PI))
+      const base = positions.length / 3
+      for (const [u, v] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ]) {
+        corner.set((u - 0.5) * size, (v - 0.5) * size, 0).applyQuaternion(rotation).add(card)
+        positions.push(corner.x, corner.y, corner.z)
+        normals.push(n.x, n.y, n.z)
+        colors.push(tint.r, tint.g, tint.b)
+        uvs.push(u, v)
+        light.push(sun)
+      }
+      index.push(base, base + 1, base + 2, base, base + 2, base + 3)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  geometry.setAttribute('sunlight', new THREE.Float32BufferAttribute(light, 1))
+  geometry.setIndex(index)
+  return geometry
+}
+
+/** The tree's wood and leaf cards, in meters from its base; `toSun` points at the sun. */
+function treeGeometry(toSun) {
+  const next = random(11)
+  const wood = []
+
+  const pads = []
+  for (const [tier, { y, count, distance, radius, thickness, turn }] of TIERS.entries()) {
+    for (let k = 0; k < count; k++) {
+      // irregular in place, reach and size, so the tiers read as grown rather than clipped
+      const angle = Math.PI / 2 + ((k + turn) / count) * Math.PI * 2 + (next() - 0.5) * 0.6
+      const reach = distance * (0.8 + 0.4 * next())
+      const center = new THREE.Vector3(Math.cos(angle) * reach, y + (next() - 0.5) * 3, Math.sin(angle) * reach)
+      pads.push({ tier, center, radius: radius * (0.75 + 0.5 * next()), thickness })
+    }
+  }
+  // each pad's own shade of green, from a stream of its own so the shape stays put
+  const tone = random(5)
+  for (const pad of pads) pad.tone = tone()
+  // where a pad's branch enters it: low in its middle
+  const foot = (pad) => pad.center.clone().add(new THREE.Vector3(0, -0.4 * pad.thickness, 0))
+
+  // the leaders: four spiralling up to the top tier's pads, one up the middle to the crown
+  const leaders = pads
+    .filter((pad) => pad.tier >= TIERS.length - 2)
+    .map((pad) => {
+      const end = foot(pad)
+      const reach = Math.hypot(end.x, end.z)
+      const heading = Math.atan2(end.z, end.x)
+      const [p, q] = [next() * 6.3, next() * 6.3]
+      const points = []
+      for (let i = 0; i <= 24; i++) {
+        const u = i / 24
+        const y = 3 + (end.y - 3) * u
+        // bundled inside the trunk below the fork, then flaring out
+        const r = 0.6 + (reach - 0.6) * Math.sin((Math.max(0, (y - 10) / (end.y - 10)) * Math.PI) / 2)
+        const a = heading - TWIST * (end.y - y)
+        const wander = 0.35 * Math.sin(Math.PI * u)
+        points.push(
+          new THREE.Vector3(
+            Math.cos(a) * r + wander * Math.sin(5 * u + p),
+            y,
+            Math.sin(a) * r + wander * Math.sin(4 * u + q),
+          ),
+        )
+      }
+      const radii = pad.tier === TIERS.length - 2 ? taper(25, 1.25, 0.26, 0.8) : taper(25, 1.35, 0.3, 0.8)
+      wood.push(tube(points, radii, 14, BARK))
+      return { points, radii, heading: heading - TWIST * end.y }
+    })
+  // the index of a leader's point at height y
+  const along = (leader, y) => {
+    const { points } = leader
+    return Math.round(((y - points[0].y) / (points.at(-1).y - points[0].y)) * (points.length - 1))
+  }
+  // the outer leader closest to the way `toward` points, at height y
+  const nearest = (toward, y) =>
+    leaders.slice(0, 4).reduce((best, leader) => {
+      const score = (l) => l.points[along(l, y)].clone().setY(0).normalize().dot(toward)
+      return score(leader) > score(best) ? leader : best
+    })
+
+  // the trunk: fluted, buttressed at its foot, its flutes twisting up into the leaders
+  const trunk = []
+  for (let y = -1.5; y <= 12.5; y += 0.4) {
+    trunk.push(new THREE.Vector3(0.25 * Math.sin(0.35 * y + 1.3), y, 0.25 * Math.sin(0.29 * y + 4)))
+  }
+  const girth = trunk.map(({ y }) => 2 + 1.6 * Math.exp(-(y + 1) / 2) - 0.8 * Math.max(0, (y - 9.5) / 3) ** 2)
+  const flutes = (offset, { y }) => {
+    const angle = Math.atan2(offset.z, offset.x)
+    const lobes = Math.cos(4 * (angle - leaders[0].heading - TWIST * y))
+    return 1 + (0.24 + 0.25 * Math.exp(-(y + 1) / 1.6)) * lobes + 0.04 * Math.sin(13 * angle + 1.7 * y)
+  }
+  wood.push(tube(trunk, girth, 36, BARK, flutes))
+
+  // limbs from the leaders out to the lower tiers' pads, rising and levelling off as they go
+  for (const pad of pads.filter((pad) => pad.tier < TIERS.length - 2)) {
+    const toward = pad.center.clone().setY(0).normalize()
+    const y = pad.center.y - 3 + 0.2 * pad.tier
+    const leader = nearest(toward, y)
+    const i = along(leader, y)
+    const start = leader.points[i]
+    const end = foot(pad)
+    const pull = start.clone().lerp(end, 0.4).setY(end.y + 0.9)
+    const radius = Math.min(0.85 * leader.radii[i], 0.22 + 0.06 * pad.radius)
+    wood.push(tube(bend(start, pull, end, 14, 0.4, next), taper(15, radius, 0.2, 0.7), 10, BARK))
+  }
+
+  // in each pad, twigs fan out from its foot and fork once, with leaf clumps on their middles and tips
+  const clumps = []
+  const twig = (from, angle, length, radius) => {
+    const end = from
+      .clone()
+      .add(new THREE.Vector3(Math.cos(angle), 0.15 + 0.1 * next(), Math.sin(angle)).multiplyScalar(length))
+    const pull = from.clone().lerp(end, 0.5).add(new THREE.Vector3(0, 0.12 * length, 0))
+    wood.push(tube(bend(from, pull, end, 4, 0.1 * length, next), taper(5, radius, radius * 0.55), 6, BARK))
+    return end
+  }
+  const lift = (point, pad) => point.clone().add(new THREE.Vector3(0, 0.3 * pad.thickness, 0))
+  for (const pad of pads) {
+    const from = foot(pad)
+    clumps.push({ pad, center: lift(from, pad), radius: 0.42 * pad.radius })
+    const count = 5 + Math.floor(next() * 2)
+    const spin = next() * Math.PI * 2
+    for (let k = 0; k < count; k++) {
+      const angle = spin + (k / count) * Math.PI * 2 + (next() - 0.5) * 0.5
+      const length = pad.radius * (0.42 + 0.12 * next())
+      const middle = twig(from, angle, length, 0.16)
+      clumps.push({ pad, center: lift(middle, pad), radius: 0.33 * pad.radius })
+      for (const side of [-1, 1]) {
+        const tip = twig(middle, angle + side * (0.35 + 0.3 * next()), length * 0.62, 0.1)
+        clumps.push({ pad, center: lift(tip, pad), radius: 0.36 * pad.radius })
+      }
+    }
+  }
+
+  return { wood: mergeGeometries(wood), foliage: leafCards(clumps, pads, toSun, next) }
+}
+
+// Five pointed leaves on a card: 1 where the fragment is on one.
+const onLeaf = Fn(([coords]) => {
+  let inside = float(0)
+  for (const [x, y, angle, size] of [
+    [0.3, 0.3, 0.6, 0.27],
+    [0.7, 0.3, -0.5, 0.25],
+    [0.5, 0.58, 0.1, 0.3],
+    [0.25, 0.75, 1.1, 0.22],
+    [0.76, 0.74, -1.0, 0.23],
+  ]) {
+    const d = coords.sub(vec2(x, y))
+    const [c, s] = [Math.cos(angle), Math.sin(angle)]
+    const q = vec2(d.x.mul(c).add(d.y.mul(s)), d.y.mul(c).sub(d.x.mul(s))).div(size)
+    inside = max(inside, step(abs(q.x), max(q.y.mul(q.y).oneMinus(), 0).mul(0.42)))
+  }
+  return inside
+})
+
+/** The world tree, about 40 m tall on the hilltop, its base sunk a little into the ground. */
+function createTree() {
+  const toSun = sun.position.clone().sub(sun.target.position).normalize()
+  const { wood, foliage } = treeGeometry(toSun)
+
+  const bark = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 })
+  bark.name = 'Bark'
+  // long fibrous streaks
+  bark.colorNode = vertexColor().mul(mx_noise_float(positionLocal.mul(vec3(2.4, 0.3, 2.4))).mul(0.4).add(1))
+  const leaves = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8 })
+  leaves.name = 'Leaves'
+  leaves.maskNode = onLeaf(uv()).greaterThan(0.5)
+  // both faces of a card shade as the pad's side it's on
+  leaves.normalNode = normalViewGeometry.normalize()
+  leaves.colorNode = vertexColor().mul(mx_noise_float(positionWorld.mul(0.9)).mul(0.2).add(1))
+  // the sun shining through the outer leaves, brightest looking toward it
+  const facing = positionWorld.sub(cameraPosition).normalize().dot(vec3(...toSun.toArray())).max(0).pow(5)
+  leaves.emissiveNode = color('#9bb83a').mul(attribute('sunlight', 'float').pow(2).mul(facing).mul(0.85))
+  // the leaves flutter
+  const flutter = sin(time.mul(5.5).add(positionGeometry.x.mul(0.6)).add(positionGeometry.z.mul(0.5))).mul(0.04)
+  leaves.positionNode = positionLocal.add(vec3(flutter, flutter.mul(0.5), flutter.negate()))
+
+  const tree = new THREE.Group()
+  tree.name = 'Tree'
+  for (const mesh of [new THREE.Mesh(wood, bark), new THREE.Mesh(foliage, leaves)]) {
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    tree.add(mesh)
+  }
+  tree.position.copy(treeBase).setY(land.at(treeBase.x, treeBase.z).y - 0.2)
+  return tree
+}
+scene.add(createTree())
+
+/* ── The grass ── */
+
+// One blade, 1 m tall and 1 unit wide before scaling, facing +z, narrowing to a point and arching toward +z.
+function bladeGeometry() {
+  const positions = []
+  const normals = []
+  const levels = [0, 0.3, 0.58, 0.82]
+  for (const t of levels) {
+    for (const side of [-1, 1]) {
+      positions.push(side * 0.02 * (1 - 0.85 * t ** 1.5), t, 0.28 * t * t)
+      // facing out of the blade, rounded across it and tilted up
+      const n = new THREE.Vector3(side * 0.45, 0.5 + t * 0.35, 1).normalize()
+      normals.push(n.x, n.y, n.z)
+    }
+  }
+  positions.push(0, 1, 0.28)
+  normals.push(0, 0.9, 1)
+  const index = []
+  for (let l = 0; l < levels.length - 1; l++) index.push(l * 2, l * 2 + 1, l * 2 + 3, l * 2, l * 2 + 3, l * 2 + 2)
+  const tip = (levels.length - 1) * 2
+  index.push(tip, tip + 1, tip + 2)
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+  geometry.setIndex(index)
+  return geometry
+}
+
+/**
+ * Blades in front of the camera, uniform in distance from it, so denser near it, and wider farther away. On the paths
+ * only short tufts grow; at their edges fewer and shorter blades lean away. Wide patches run drier and taller, hollows
+ * lusher and rises drier; the tints, with how the slope under each blade faces the sun, go in the instance colors.
+ */
+function createGrass(count) {
+  const next = random(3)
+  const grass = new THREE.InstancedMesh(blade, grassMaterial, count)
+  const [matrix, rotation, euler] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Euler()]
+  const [scale, position] = [new THREE.Vector3(), new THREE.Vector3()]
+  const [lush, dry, tint] = [new THREE.Color(0.92, 1, 0.86), new THREE.Color(1.4, 1.18, 0.62), new THREE.Color()]
+  for (let i = 0; i < count; i++) {
+    let [r, x, z, edge] = [0, 0, 0, 0]
+    do {
+      r = 3 + 137 * next()
+      const a = -Math.PI / 2 + (next() - 0.5) * 2.4
+      x = camera.position.x + r * Math.cos(a)
+      z = camera.position.z + r * Math.sin(a)
+      edge = paths.at(x, z)
+    } while (next() * 0.6 > (edge > 0 ? edge : 0.3 * ramp(0.8, 0.9, valueNoise(x * 1.8 + 5, z * 1.8))))
+    // 0 at a path's edge, 1 off it
+    const trodden = ramp(0, 0.8, edge)
+    const { y, normal, hollow } = land.at(x, z)
+    const wet = Math.min(1, Math.max(-0.5, hollow))
+    const parched = (valueNoise(x * 0.045, z * 0.045) - 0.42) * 3 - 0.8 * wet + 0.5 * (1 - trodden)
+    const dryness = Math.min(1, Math.max(0, parched))
+    const tall = (0.75 + 0.6 * valueNoise(x * 0.11 + 7, z * 0.11)) * (1 + 0.3 * wet) * (0.35 + 0.65 * trodden)
+    const h = (0.26 + 0.2 * dryness) * tall * (0.6 + 0.8 * next())
+    const w = Math.min(3.2, Math.max(1, Math.sqrt(r / 10))) * (0.75 + 0.5 * next())
+    let [tilt, heading, roll] = [(next() - 0.5) * 0.6, next() * Math.PI * 2, (next() - 0.5) * 0.6]
+    if (edge > 0 && trodden < 1) {
+      // leaning away from the path, whichever way the blade faces: tilt leans it toward its face, roll to its side
+      const [gx, gz] = [paths.at(x + 0.1, z) - paths.at(x - 0.1, z), paths.at(x, z + 0.1) - paths.at(x, z - 0.1)]
+      const lean = (0.2 + 0.5 * (1 - trodden)) / (Math.hypot(gx, gz) || 1)
+      tilt += lean * (gx * Math.sin(heading) + gz * Math.cos(heading))
+      roll -= lean * (gx * Math.cos(heading) - gz * Math.sin(heading))
+    }
+    rotation.setFromEuler(euler.set(tilt, heading, roll, 'YXZ'))
+    grass.setMatrixAt(i, matrix.compose(position.set(x, y - 0.03, z), rotation, scale.set(w, h, h)))
+    // the slope's light against flat ground's
+    const sunlit = Math.min(1.6, Math.max(0.3, normal.dot(TO_SUN) / TO_SUN.y))
+    tint.copy(lush).lerp(dry, dryness)
+    grass.setColorAt(i, tint.multiplyScalar((0.8 + 0.3 * next()) * (0.6 + 0.4 * sunlit)))
+  }
+  grass.name = 'Grass'
+  grass.receiveShadow = true
+  grass.computeBoundingSphere()
+  return grass
+}
+
+function createGrassMaterial() {
+  const material = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.6 })
+  material.name = 'Grass'
+  // 0 at the root, 1 at the tip
+  const t = positionGeometry.y
+  const seed = hash(instanceIndex)
+  // gusts roll across the field toward +x, the blades flutter on top
+  const gust = varyingProperty('float', 'vGust')
+  material.positionNode = Fn(() => {
+    const p = positionLocal
+    const wave = mx_noise_float(vec3(p.x.mul(0.05).sub(time.mul(0.55)), p.z.mul(0.07), time.mul(0.12)))
+    gust.assign(wave.mul(0.5).add(0.5).pow(2))
+    const flutter = sin(time.mul(3.4).add(seed.mul(6.283)).add(p.x.mul(0.5))).mul(0.2)
+    const bend = gust.mul(0.9).add(flutter).add(0.1).mul(t.mul(t)).mul(0.2)
+    return p.add(vec3(bend, bend.abs().mul(-0.4), bend.mul(-0.35)))
+  })()
+  // dark at the root, green through the middle, light at the tip; the instance color tints each blade. Blades bent by a
+  // gust turn their paler sides up, so the gusts show as waves of light across the field.
+  material.colorNode = Fn(() => {
+    const blade = mix(color('#152a0b'), color('#3f6a1f'), smoothstep(0, 0.4, t)).toVar()
+    blade.assign(mix(blade, mix(color('#8fb444'), color('#b8bb5c'), seed.mul(seed).mul(seed)), smoothstep(0.45, 1, t)))
+    return blade.mul(gust.mul(t).mul(0.25).add(1))
+  })()
+  // the low sun through the blades' tips, brightest looking toward it
+  const toSun = vec3(...sun.position.clone().sub(sun.target.position).normalize().toArray())
+  const against = positionWorld.sub(cameraPosition).normalize().dot(toSun).max(0).pow(3)
+  material.emissiveNode = color('#9fb33c').mul(against.mul(t.mul(t)).mul(0.45))
+  return material
+}
+
+// shared by every rebuild of the field, so changing the blade count compiles nothing
+const blade = bladeGeometry()
+const grassMaterial = createGrassMaterial()
+let grass = createGrass(GRASS_BLADES)
+scene.add(grass)
+
+/* ── Post-processing ── */
+
+const pipeline = new THREE.RenderPipeline(renderer)
+// multisampled like the canvas
+const scenePass = pass(scene, camera)
+scenePass.name = 'Scene'
+// ambient occlusion from a depth and normal prepass, single-sampled: WebGPU can't resolve a multisampled depth buffer
+const prePass = pass(scene, camera, { samples: 0 })
+prePass.name = 'Depth and normals'
+prePass.setMRT(mrt({ output: normalView }))
+const occlusion = ao(prePass.getTextureNode('depth'), prePass.getTextureNode(), camera)
+// at full resolution and twice the default samples, then denoised into a texture of its own, once a frame
+occlusion.resolutionScale = 1
+occlusion.samples.value = 32
+// a wider radius would reach past the frame's edge from the grass at the camera's feet, leaving it unshaded
+occlusion.radius.value = 1
+occlusion.thickness.value = 1.5
+// the occlusion raised to this power: deeper
+occlusion.scale.value = 3
+const occlusionDepth = prePass.getTextureNode('depth')
+const denoised = convertToTexture(denoise(occlusion.getTextureNode(), occlusionDepth, prePass.getTextureNode(), camera))
+// the last rows lack samples below the frame and come out unshaded: they take the occlusion just inside instead,
+// blurred across so it doesn't streak down
+const occlusionMap = mix(
+  denoised.sample(vec2(screenUV.x, screenUV.y.clamp(0.035, 0.965))).r,
+  [-3, -2, -1, 0, 1, 2, 3]
+    .map((k) => denoised.sample(vec2(screenUV.x.add(k * 0.01), 0.965)).r)
+    .reduce((sum, sample) => sum.add(sample))
+    .div(7),
+  smoothstep(0.94, 0.965, screenUV.y),
+)
+// it shades the finished image, after the scene pass: the scene's materials never sample it, so the occlusion is
+// always rendered before it's read, and switching it recompiles nothing
+const sceneColor = scenePass.getTextureNode()
+const shaded = sceneColor.mul(mix(float(1), occlusionMap, 0.8))
+// two layers: a tight glow on the brightest light and a wide, soft halo, their thresholds eased in so the bright
+// sky blooms without an edge
+const tight = bloom(sceneColor, 0.6, 0.15, 0.4)
+const wide = bloom(sceneColor, 0.45, 0.85, 0.3)
+tight.smoothWidth.value = 0.4
+wide.smoothWidth.value = 0.6
+const glow = tight.add(wide)
+
+/* ── Effects, for webgpu-trace and the GUI ── */
+
+const enabled = { Shadows: true, 'Ambient occlusion': true, Bloom: true, Grass: true }
+
+function updatePipeline() {
+  const color = enabled['Ambient occlusion'] ? shaded : sceneColor
+  pipeline.outputNode = enabled.Bloom ? color.add(glow) : color
+  pipeline.needsUpdate = true
+}
+updatePipeline()
+
+const apply = {
+  Shadows: (on) => (sun.castShadow = on),
+  'Ambient occlusion': updatePipeline,
+  Bloom: updatePipeline,
+  Grass: (on) => (grass.visible = on),
+}
+const gui = new GUI({ title: 'Effects' }).close()
+for (const name of Object.keys(enabled)) gui.add(enabled, name).onChange(apply[name])
+// the field rebuilt with another count of blades; the first blades stay where they were
+const field = { blades: GRASS_BLADES }
+gui
+  .add(field, 'blades', 100_000, 4_000_000, 100_000)
+  .name('Grass blades')
+  .onFinishChange((count) => {
+    scene.remove(grass)
+    grass.dispose()
+    grass = createGrass(count)
+    grass.visible = enabled.Grass
+    scene.add(grass)
+  })
+
+/** Switches for each effect, which webgpu-trace times on against off; the GUI follows them. */
+export const effects = Object.fromEntries(
+  Object.keys(enabled).map((name) => [
+    name,
+    (on) => {
+      enabled[name] = on
+      apply[name](on)
+      gui.controllersRecursive().forEach((controller) => controller.updateDisplay())
+    },
+  ]),
+)
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight
+  camera.updateProjectionMatrix()
+  renderer.setSize(innerWidth, innerHeight)
+})
+
+renderer.setAnimationLoop(() => {
+  pipeline.render()
+  stats.update()
+  // stats-gl reads the GPU time from renderer.info, which this fills
+  if (timed) renderer.resolveTimestampsAsync('render')
+})
+    </script>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{{title}}</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304080c'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' text-anchor='middle' fill='%235eead4'%3E%3E_%3C/text%3E%3C/svg%3E"
+    />
+    <script>
+      // the theme before the first paint: core.js keeps it after
+      try {
+        var theme = localStorage.getItem('webgpu-trace-theme')
+      } catch {}
+      document.documentElement.dataset.theme =
+        theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
+    </script>
+    <style>
+      /*{{style}}*/
+    </style>
+  </head>
+  <body>
+    <nav id="nav" aria-label="Sections"></nav>
+    <main id="report"></main>
+    <div id="tip" role="tooltip" hidden></div>
+    <script id="data" type="application/json">
+      {{data}}
+    </script>
+    <!--{{scripts}}-->
+  </body>
+</html>

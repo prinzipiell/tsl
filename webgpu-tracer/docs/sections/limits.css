@@ -1,0 +1,93 @@
+/* The tables, in a terminal window */
+#limits .lm-board {
+  margin-top: 18px;
+}
+#limits .lm-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--dim);
+}
+#limits .lm-rec-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#limits .lm-rec i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--low);
+}
+#limits .lm-rec.is-sampling i {
+  background: var(--red);
+  box-shadow: 0 0 8px var(--red);
+  animation: lm-rec 0.8s steps(1) infinite;
+}
+#limits .lm-rec.is-done i {
+  background: var(--teal);
+  box-shadow: 0 0 8px var(--teal);
+}
+@keyframes lm-rec {
+  50% {
+    opacity: 0.25;
+  }
+}
+#limits .lm-body {
+  padding: 14px 6px;
+}
+#limits .lm-times {
+  margin-bottom: 20px;
+}
+#limits .lm-passes .lm-time,
+#limits .lm-passes .lm-held {
+  text-align: left;
+}
+#limits .lm-ms {
+  display: inline-block;
+  min-width: 8ch;
+  text-align: right;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+#limits .lm-bar {
+  width: clamp(90px, 22vw, 280px);
+  height: 0.8em;
+  margin-left: 12px;
+}
+
+/* The counters read live: a scan line sweeps them while they jitter */
+#limits .lm-scanwrap {
+  position: relative;
+  overflow: hidden;
+}
+#limits .lm-scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -80px;
+  width: 80px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.08) 70%, rgba(204, 251, 241, 0.3));
+  border-right: 1px solid rgba(204, 251, 241, 0.55);
+  transition: opacity 0.4s;
+}
+#limits .lm-scanwrap.is-sampling .lm-scan {
+  opacity: 1;
+  animation: lm-scan 0.95s linear infinite;
+}
+@keyframes lm-scan {
+  from {
+    left: -80px;
+  }
+  to {
+    left: 100%;
+  }
+}
+#limits .cn.is-sampling .cn-meter::after {
+  transition: transform 0.14s linear;
+}

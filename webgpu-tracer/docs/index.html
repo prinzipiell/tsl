@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>webgpu-trace — Profile your WebGPU scenes, with Xcode</title>
+    <meta
+      name="description"
+      content="Profile WebGPU scenes with Xcode's Instruments: GPU time per frame, pass, effect and shader, from one command."
+    />
+    <link rel="canonical" href="https://marcofugaro.github.io/webgpu-trace/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="webgpu-trace" />
+    <meta property="og:url" content="https://marcofugaro.github.io/webgpu-trace/" />
+    <meta property="og:title" content="webgpu-trace — Profile your WebGPU scenes, with Xcode" />
+    <meta
+      property="og:description"
+      content="Profile WebGPU scenes with Xcode's Instruments: GPU time per frame, pass, effect and shader, from one command."
+    />
+    <meta property="og:image" content="https://marcofugaro.github.io/webgpu-trace/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The report webgpu-trace prints in the terminal" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#04080c" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304080c'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' text-anchor='middle' fill='%235eead4'%3E%3E_%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- the arrows, box-drawing and block glyphs the page draws, which Google's subsets leave out: without them each
+         system draws its own, at its own width, and the figlet title overflows. Add any new symbol here. -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&text=←→↗↳↻⌃─│┌┐└┘═║╔╗╚╝▆█▕■▲▶▸▾◆○●&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="sections/intro.css" />
+    <link rel="stylesheet" href="sections/boot.css" />
+    <link rel="stylesheet" href="sections/nav.css" />
+    <link rel="stylesheet" href="sections/gpu-time.css" />
+    <link rel="stylesheet" href="sections/passes.css" />
+    <link rel="stylesheet" href="sections/effects.css" />
+    <link rel="stylesheet" href="sections/shaders.css" />
+    <link rel="stylesheet" href="sections/limits.css" />
+    <link rel="stylesheet" href="sections/memory.css" />
+    <link rel="stylesheet" href="sections/heatmaps.css" />
+    <link rel="stylesheet" href="sections/start.css" />
+    <link rel="stylesheet" href="sections/footer.css" />
+  </head>
+  <body>
+    <div class="crt" aria-hidden="true"></div>
+
+    <nav id="nav" aria-label="Sections"></nav>
+
+    <header id="intro"></header>
+
+    <main>
+      <section id="boot" class="section" aria-label="One command"></section>
+      <section id="gpu-time" class="section" aria-label="GPU time"></section>
+      <section id="passes" class="section" aria-label="Passes"></section>
+      <section id="effects" class="section" aria-label="Effects"></section>
+      <section id="shaders" class="section" aria-label="Shaders"></section>
+      <section id="heatmaps" class="section" aria-label="Heatmaps"></section>
+      <section id="limits" class="section" aria-label="Limits"></section>
+      <section id="memory" class="section" aria-label="GPU memory"></section>
+      <section id="start" class="section" aria-label="Get started"></section>
+    </main>
+
+    <footer id="footer"></footer>
+
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,416 @@
+/* #start: requirements, usage, effects, the agent skill and the flags */
+
+#start .start-body {
+  display: grid;
+  gap: clamp(28px, 5vw, 48px);
+}
+#start .start-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#start code {
+  color: var(--mint);
+  font-size: 0.95em;
+}
+#start p {
+  margin: 0;
+}
+
+#start .start-h {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f1f5f9;
+}
+#start .start-slash {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+#start .start-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(20px, 3vw, 28px);
+  align-items: start;
+}
+
+/* Requirements: a checklist that ticks in as it lands */
+#start .start-req {
+  padding-top: clamp(22px, 3vw, 30px);
+}
+#start .start-checks {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#start .start-checks li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  gap: 1ch;
+  font-size: 14px;
+  line-height: 1.6;
+}
+#start .start-checks strong {
+  color: #f1f5f9;
+}
+#start .start-tick {
+  color: var(--green);
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
+}
+#start .start-opt .start-tick {
+  color: var(--fuchsia);
+  text-shadow: 0 0 10px rgba(232, 121, 249, 0.4);
+}
+#start .start-req.is-in .start-tick {
+  animation: start-tick 0.5s cubic-bezier(0.16, 0.84, 0.24, 1) calc(0.25s + var(--i) * 0.18s) backwards;
+}
+#start .start-tag {
+  display: inline-block;
+  margin-right: 0.6ch;
+  padding: 0 6px;
+  border: 1px solid rgba(232, 121, 249, 0.4);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--fuchsia);
+  vertical-align: 1px;
+}
+
+/* Usage: commands that type themselves, each with a copy button */
+#start .start-cmds {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+#start .start-comment {
+  font-size: 12.5px;
+  color: var(--faint);
+}
+#start .start-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1ch;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+#start .start-line code {
+  color: #f1f5f9;
+  font-size: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#start .is-in .start-typed {
+  animation: start-type calc(var(--n) * 14ms) steps(var(--n)) var(--d) backwards;
+}
+#start .start-copy {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(94, 234, 212, 0.04);
+  color: var(--dim);
+  font: 11.5px/1.6 var(--mono);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+#start .start-copy:hover {
+  color: var(--mint);
+  border-color: var(--line-strong);
+  background: rgba(94, 234, 212, 0.1);
+}
+#start .start-copy:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+#start .start-copy.is-copied {
+  color: var(--green);
+  border-color: rgba(74, 222, 128, 0.5);
+}
+
+/* Effects: the three ways, beside the export */
+#start .start-effects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 28px);
+  align-items: start;
+}
+#start .start-effects-text > p {
+  color: var(--text);
+  opacity: 0.86;
+}
+#start .start-ways {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#start .start-ways li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+}
+#start .start-way-no {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--teal);
+}
+#start .start-code {
+  margin: 0;
+}
+#start .start-code .term-bar {
+  justify-content: space-between;
+}
+#start .start-pre {
+  padding: 14px 0 16px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.65;
+}
+#start .start-pre code {
+  color: var(--text);
+  font-size: inherit;
+}
+#start .start-code-line {
+  display: block;
+  padding-right: 18px;
+  white-space: pre;
+}
+#start .start-code.is-in .start-code-line {
+  animation: start-line 0.4s ease calc(0.2s + var(--i) * 0.05s) backwards;
+}
+#start .start-ln {
+  display: inline-block;
+  width: 4ch;
+  margin-right: 1.5ch;
+  color: var(--faint);
+  opacity: 0.6;
+  text-align: right;
+  user-select: none;
+}
+#start .start-kw {
+  color: var(--fuchsia);
+}
+#start .start-def {
+  color: #f1f5f9;
+  font-weight: 700;
+}
+#start .start-key {
+  color: var(--teal);
+}
+#start .start-str {
+  color: #fde68a;
+}
+#start .start-fn {
+  color: var(--indigo);
+}
+#start .start-param {
+  color: var(--cyan);
+}
+#start .start-prop,
+#start .start-id {
+  color: var(--text);
+}
+#start .start-punct {
+  color: var(--dim);
+}
+
+/* Agent skill */
+#start .start-skill {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  align-items: center;
+}
+#start .start-skill .start-h {
+  margin-bottom: 6px;
+}
+#start .start-skill-cmd .start-cmd {
+  padding: 14px 16px;
+}
+
+/* Flags: a row at a time, each one's name decoding */
+#start .start-table {
+  width: 100%;
+  font-size: 13px;
+}
+#start .start-table thead th {
+  padding-bottom: 10px;
+  text-align: left;
+}
+#start .start-table th,
+#start .start-table td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(94, 234, 212, 0.07);
+}
+#start .start-table tbody th {
+  font-weight: 400;
+}
+#start .start-flag {
+  color: var(--teal);
+  font-size: inherit;
+  white-space: nowrap;
+}
+#start .start-default {
+  max-width: 24ch;
+  color: var(--dim);
+  white-space: normal;
+}
+#start .start-what {
+  min-width: 34ch;
+  white-space: normal;
+  color: var(--text);
+}
+#start .start-table tbody tr {
+  opacity: 0;
+  transform: translateX(-10px);
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+#start .start-table tbody tr.is-in {
+  opacity: 1;
+  transform: none;
+  animation: start-row 1s ease-out;
+}
+#start .start-help {
+  margin-top: 12px;
+  font-size: 12.5px;
+}
+
+/* Sharing the GPU and captures: a line each, like the CLI's notes */
+#start .start-notes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+#start .start-notes li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  gap: 0.5ch;
+}
+#start .start-notes strong {
+  margin-right: 0.6ch;
+  color: #f1f5f9;
+}
+#start .start-note {
+  color: var(--cyan);
+}
+
+@media (max-width: 900px) {
+  #start .start-grid,
+  #start .start-effects,
+  #start .start-skill {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Narrow screens: each flag's row stacks, its default under its name */
+@media (max-width: 640px) {
+  #start .start-cmds {
+    padding: 12px;
+  }
+  #start .start-line {
+    font-size: 12.5px;
+  }
+  #start .start-pre {
+    font-size: 12px;
+  }
+  #start .start-ln {
+    width: 2.5ch;
+    margin-right: 1.2ch;
+  }
+  #start .start-checks li,
+  #start .start-ways li {
+    font-size: 13.5px;
+  }
+  #start .start-table,
+  #start .start-table tbody,
+  #start .start-table tr,
+  #start .start-table th,
+  #start .start-table td {
+    display: block;
+    width: auto;
+  }
+  #start .start-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #start .start-table tbody tr {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(94, 234, 212, 0.08);
+  }
+  #start .start-table th,
+  #start .start-table td {
+    padding: 0;
+    border: 0;
+  }
+  #start .start-default {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  #start .start-default::before {
+    content: attr(data-label) ' ';
+    color: var(--faint);
+  }
+  #start .start-what {
+    min-width: 0;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+}
+
+@keyframes start-tick {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@keyframes start-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes start-line {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+@keyframes start-row {
+  from {
+    background: rgba(94, 234, 212, 0.1);
+  }
+  to {
+    background: transparent;
+  }
+}

@@ -1,0 +1,43 @@
+#gpu-time .line {
+  display: grid;
+  grid-template-columns: 9ch 9ch minmax(0, 1fr) 5ch;
+  gap: 6px 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+#gpu-time .frame {
+  margin-bottom: 30px;
+}
+#gpu-time .bar {
+  height: 10px;
+}
+#gpu-time .frame .bar {
+  height: 18px;
+}
+#gpu-time .bar > i {
+  box-shadow: inset -1px 0 var(--bg2);
+  cursor: pointer;
+}
+#gpu-time .fps {
+  position: absolute;
+  top: calc(100% + 5px);
+  translate: -50%;
+  font-size: 11px;
+  color: var(--dim);
+}
+#gpu-time .keys {
+  grid-column: 3 / -1;
+}
+#gpu-time .lit [data-pass]:not(.on),
+#gpu-time .lit .chip:not(.on) {
+  opacity: 0.25;
+}
+@media (max-width: 600px) {
+  #gpu-time .line {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  #gpu-time .line > .bar,
+  #gpu-time .keys {
+    grid-column: 1 / -1;
+  }
+}

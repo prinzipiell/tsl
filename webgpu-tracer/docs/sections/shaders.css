@@ -1,0 +1,613 @@
+/* 04 Shaders, and the counters table, verdict tags and glossary the Limits share */
+
+:is(#shaders, #limits) {
+  --v-math: #f0abfc;
+  --v-branching: #a5b4fc;
+  --v-memory: #67e8f9;
+  --v-waiting: #94a3b8;
+  --low: #6f8191;
+}
+
+:is(#shaders, #limits) .cn-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:is(#shaders, #limits) .section-lede code {
+  color: var(--mint);
+}
+
+/* Verdicts: a dot in the color of what holds the shader or pass back; a hollow one when it waits */
+:is(#shaders, #limits) .cn-verdict {
+  --c: var(--v-memory);
+  color: var(--c);
+  white-space: nowrap;
+}
+:is(#shaders, #limits) .cn-verdict[data-kind='math'] {
+  --c: var(--v-math);
+}
+:is(#shaders, #limits) .cn-verdict[data-kind='branching'] {
+  --c: var(--v-branching);
+}
+:is(#shaders, #limits) .cn-verdict[data-kind='waiting'] {
+  --c: var(--v-waiting);
+}
+:is(#shaders, #limits) .cn-verdict::before {
+  content: '●';
+  display: inline-block;
+  margin-right: 0.7ch;
+  font-size: 0.72em;
+  vertical-align: 0.12em;
+  text-shadow: 0 0 8px var(--c);
+}
+:is(#shaders, #limits) .cn-verdict[data-kind='waiting']::before {
+  content: '○';
+  text-shadow: none;
+}
+
+/* Report tables */
+:is(#shaders, #limits) .cn {
+  margin: 0;
+}
+:is(#shaders, #limits) .cn th,
+:is(#shaders, #limits) .cn td {
+  padding: 6px 18px 6px 0;
+}
+:is(#shaders, #limits) .cn :is(th, td):first-child {
+  padding-left: 12px;
+}
+:is(#shaders, #limits) .cn .cn-groups > * {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+:is(#shaders, #limits) .cn thead tr:last-child th {
+  padding-bottom: 10px;
+}
+:is(#shaders, #limits) .cn tbody th {
+  font-weight: 500;
+  color: #e2e8f0;
+}
+:is(#shaders, #limits) .cn tbody tr > * {
+  transition: background-color 0.2s;
+}
+:is(#shaders, #limits) .cn tbody tr.is-current > * {
+  background-color: rgba(94, 234, 212, 0.075);
+}
+:is(#shaders, #limits) .cn tbody tr.is-current > :first-child {
+  box-shadow: inset 2px 0 0 var(--teal);
+}
+
+/* Rows fill in one by one, each flashing as it lands */
+:is(#shaders, #limits) .cn-fill tbody tr {
+  opacity: 0;
+}
+:is(#shaders, #limits) .cn-fill.is-live tbody tr {
+  opacity: 1;
+  transition: opacity 0.35s ease calc(var(--i) * var(--step, 120ms));
+}
+:is(#shaders, #limits) .cn-fill.is-live tbody tr > * {
+  animation: cn-row-in 0.9s ease-out calc(var(--i) * var(--step, 120ms)) backwards;
+}
+@keyframes cn-row-in {
+  from {
+    background-color: rgba(94, 234, 212, 0.18);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+/* A load's cell: its number over a tiny meter of the share */
+:is(#shaders, #limits) .cn-cell {
+  position: relative;
+}
+:is(#shaders, #limits) .cn-num {
+  position: relative;
+  display: inline-block;
+  min-width: 4ch;
+  text-align: right;
+}
+:is(#shaders, #limits) .cn-meter {
+  position: absolute;
+  top: 50%;
+  right: calc(18px - 0.35ch);
+  width: 4.7ch;
+  height: 1.3em;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.05);
+  overflow: hidden;
+}
+:is(#shaders, #limits) .cn-meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--m, rgba(94, 234, 212, 0.16));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s cubic-bezier(0.16, 0.84, 0.24, 1) calc(var(--i, 0) * var(--step, 120ms) + 150ms);
+}
+:is(#shaders, #limits) .is-live .cn-meter::after {
+  transform: scaleX(var(--live, var(--v)));
+}
+:is(#shaders, #limits) .cn-cell[data-tone='hi'] {
+  --m: rgba(232, 121, 249, 0.34);
+}
+:is(#shaders, #limits) .cn-cell[data-tone='hi'] .cn-num {
+  color: #f8fafc;
+  font-weight: 700;
+  text-shadow: 0 0 12px rgba(232, 121, 249, 0.6);
+}
+:is(#shaders, #limits) .cn-cell[data-tone='mid'] .cn-num {
+  color: var(--dim);
+}
+:is(#shaders, #limits) .cn-cell[data-tone='lo'] {
+  --m: rgba(148, 163, 184, 0.14);
+}
+:is(#shaders, #limits) .cn-cell[data-tone='lo'] .cn-num {
+  color: var(--low);
+}
+
+/* Occupancy: an underline whose track shades the most the GPU allowed */
+:is(#shaders, #limits) .cn-occ .cn-meter {
+  top: auto;
+  bottom: 1px;
+  left: 0;
+  right: 18px;
+  width: auto;
+  height: 3px;
+  transform: none;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.22) calc(var(--max) * 100%), rgba(148, 163, 184, 0.06) 0);
+}
+:is(#shaders, #limits) .cn-occ .cn-meter::after {
+  background: var(--teal);
+  opacity: 0.75;
+}
+:is(#shaders, #limits) .cn-occ-bold .cn-num {
+  color: #f8fafc;
+  font-weight: 700;
+}
+:is(#shaders, #limits) .cn-of {
+  color: var(--dim);
+}
+:is(#shaders, #limits) .cn-mark {
+  color: var(--cyan);
+}
+
+/* Glossary */
+:is(#shaders, #limits) .cn-gloss {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 9px 18px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+:is(#shaders, #limits) .cn-gloss dt {
+  color: var(--teal);
+  font-weight: 700;
+  white-space: nowrap;
+}
+:is(#shaders, #limits) .cn-gloss dd {
+  margin: 0;
+  color: var(--dim);
+}
+:is(#shaders, #limits) .cn-gloss dt[data-kind='math'] {
+  color: var(--v-math);
+}
+:is(#shaders, #limits) .cn-gloss dt[data-kind='branching'] {
+  color: var(--v-branching);
+}
+:is(#shaders, #limits) .cn-gloss dt[data-kind='memory'] {
+  color: var(--v-memory);
+}
+:is(#shaders, #limits) .cn-gloss dt[data-kind='waiting'] {
+  color: #cbd5e1;
+}
+:is(#shaders, #limits) .cn-gloss dt[data-kind='mark'] {
+  color: var(--fuchsia);
+}
+:is(#shaders, #limits) .cn-gloss dt[data-kind='warn'] {
+  color: var(--yellow);
+}
+:is(#shaders, #limits) .cn-gloss dt[data-kind='note'] {
+  color: var(--cyan);
+}
+
+/* The two report tables, in terminal windows */
+#shaders .sh-board {
+  margin-top: 18px;
+}
+#shaders .sh-bar-note {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#shaders .sh-board-body {
+  padding: 14px 6px 14px;
+}
+#shaders .sh-hint {
+  margin: 12px 12px 0;
+  color: var(--low);
+  font-size: 12px;
+}
+#shaders .sh-costs tbody tr {
+  cursor: pointer;
+}
+#shaders .sh-costs thead th:nth-child(-n + 4) {
+  text-align: left;
+}
+#shaders .sh-pick {
+  all: unset;
+  cursor: pointer;
+  color: #e2e8f0;
+  font-weight: 600;
+  border-radius: 4px;
+}
+#shaders .sh-pick[aria-pressed='true'] {
+  color: var(--mint);
+}
+#shaders .sh-pick:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+#shaders .sh-costs .sh-stage,
+#shaders .sh-costs .sh-time,
+#shaders .sh-costs .sh-held {
+  text-align: left;
+}
+#shaders .sh-stage {
+  color: var(--dim);
+}
+#shaders .sh-ms {
+  display: inline-block;
+  min-width: 9ch;
+  text-align: right;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+#shaders .sh-mark {
+  color: var(--fuchsia);
+}
+#shaders .sh-bar {
+  width: clamp(72px, 11vw, 150px);
+  height: 0.8em;
+  margin-left: 12px;
+}
+#shaders .sh-spills {
+  color: var(--yellow);
+}
+
+/* The profile card */
+#shaders .sh-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 30px;
+  margin: 18px 0;
+  border-color: var(--line-strong);
+}
+/* a glow under the content, leaving the panel's background to .corners' brackets */
+#shaders .sh-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 60% 80% at 0% 0%, rgba(45, 212, 191, 0.07), transparent 70%),
+    radial-gradient(ellipse 50% 70% at 100% 100%, rgba(232, 121, 249, 0.06), transparent 70%);
+  pointer-events: none;
+}
+#shaders .sh-card > * {
+  position: relative;
+}
+#shaders .sh-card > .cn-sr {
+  position: absolute;
+}
+/* the copy that measures the card's tallest profile */
+#shaders .sh-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (min-width: 820px) {
+  #shaders .sh-card {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 44px;
+    padding: 32px 36px;
+  }
+}
+#shaders .sh-kicker,
+#shaders .sh-held-label,
+#shaders .sh-label {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--low);
+}
+#shaders .sh-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--teal);
+}
+#shaders .sh-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 10px var(--teal);
+  animation: sh-led 2.4s ease-in-out infinite;
+}
+@keyframes sh-led {
+  50% {
+    opacity: 0.35;
+  }
+}
+#shaders .sh-name {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 36px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #f8fafc;
+}
+#shaders .sh-name.is-flash {
+  animation: sh-flash 0.42s steps(4);
+}
+@keyframes sh-flash {
+  0% {
+    opacity: 0.25;
+    transform: translateX(-3px);
+    text-shadow:
+      3px 0 #f0abfc,
+      -3px 0 #5eead4;
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(2px);
+    text-shadow:
+      -2px 0 #f0abfc,
+      2px 0 #5eead4;
+  }
+  100% {
+    transform: none;
+    text-shadow: none;
+  }
+}
+#shaders .sh-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 12px 0 24px;
+  font-size: 13px;
+  color: var(--dim);
+}
+#shaders .sh-chip {
+  padding: 1px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--mint);
+}
+#shaders .sh-meta-time {
+  font-weight: 700;
+  color: #f1f5f9;
+}
+#shaders .sh-held-word {
+  margin: 6px 0 12px;
+  font-size: clamp(20px, 2.4vw, 24px);
+  font-weight: 800;
+}
+#shaders .sh-why {
+  margin: 0 0 10px;
+  color: var(--text);
+}
+#shaders .sh-todo {
+  margin: 0;
+  color: var(--dim);
+}
+#shaders .sh-arrow {
+  color: var(--teal);
+}
+#shaders .sh-spill {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+#shaders .sh-spill b {
+  color: var(--yellow);
+}
+
+/* The card's chart: each unit's load, against the 50% line */
+#shaders .sh-chart-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--low);
+}
+#shaders .sh-chart-key i {
+  display: inline-block;
+  height: 10px;
+  margin-right: 7px;
+  border-left: 1px dashed var(--yellow);
+  vertical-align: -1px;
+}
+#shaders .sh-chart {
+  --lw: 17ch;
+  --vw: 4ch;
+  --gap: 10px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--lw) minmax(0, 1fr) var(--vw);
+  align-items: center;
+  gap: 5px var(--gap);
+  padding-top: 20px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#shaders .sh-chart [data-gap] {
+  margin-top: 7px;
+}
+#shaders .sh-unit {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+}
+#shaders .sh-track {
+  --c: var(--v-memory);
+  position: relative;
+  height: 9px;
+  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.08);
+  overflow: hidden;
+}
+#shaders .sh-track[data-kind='math'] {
+  --c: var(--v-math);
+}
+#shaders .sh-track[data-kind='branching'] {
+  --c: var(--v-branching);
+}
+#shaders .sh-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  opacity: 0.5;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 0.7s cubic-bezier(0.16, 0.84, 0.24, 1),
+    opacity 0.3s;
+}
+#shaders .sh-card.is-in .sh-fill {
+  transform: scaleX(var(--v));
+}
+#shaders .sh-fill.is-over {
+  opacity: 1;
+  box-shadow: 0 0 12px var(--c);
+}
+#shaders .sh-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+#shaders .sh-val[data-tone='hi'] {
+  color: #f8fafc;
+  font-weight: 700;
+}
+#shaders .sh-val[data-tone='lo'] {
+  color: var(--low);
+}
+#shaders .sh-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--lw) + var(--gap) + (100% - var(--lw) - var(--vw) - 2 * var(--gap)) / 2);
+  border-left: 1px dashed rgba(251, 191, 36, 0.75);
+  pointer-events: none;
+}
+#shaders .sh-line span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 5px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: var(--panel-solid);
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--yellow);
+}
+
+#shaders .sh-occ {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+#shaders .sh-occ-text {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--dim);
+}
+#shaders .sh-occ-text b {
+  color: #f8fafc;
+}
+#shaders .sh-occ-text sup {
+  color: var(--cyan);
+}
+#shaders .sh-gauge {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.08);
+  overflow: hidden;
+}
+#shaders .sh-gauge-max {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--max) * 100%);
+  background: repeating-linear-gradient(90deg, rgba(94, 234, 212, 0.2) 0 2px, transparent 2px 5px);
+  transition: width 0.6s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+#shaders .sh-gauge-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--teal);
+  box-shadow: 0 0 10px rgba(94, 234, 212, 0.5);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.7s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+#shaders .sh-card.is-in .sh-gauge-fill {
+  transform: scaleX(var(--v));
+}
+#shaders .sh-occ-note {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--low);
+}
+
+/* The glossary */
+#shaders .sh-gloss {
+  margin-top: 18px;
+}
+#shaders .sh-label {
+  margin-bottom: 14px;
+}
+
+@media (max-width: 640px) {
+  :is(#shaders, #limits) .cn th,
+  :is(#shaders, #limits) .cn td {
+    padding-right: 14px;
+  }
+  :is(#shaders, #limits) .cn-meter {
+    right: calc(14px - 0.35ch);
+  }
+  :is(#shaders, #limits) .cn-occ .cn-meter {
+    right: 14px;
+  }
+  #shaders .sh-chart {
+    --lw: 14ch;
+  }
+}

@@ -1,0 +1,335 @@
+/* #intro: the hero over an ASCII plasma, in the README header's look */
+
+#intro {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 72px var(--gutter) 104px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+#intro .intro-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The plasma: faint toward the centre like the header's, and fading into the page at the bottom */
+#intro .intro-plasma {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+  -webkit-mask-image: radial-gradient(ellipse 52% 44% at 50% 46%, rgba(0, 0, 0, 0.07) 38%, #000 100%);
+  mask-image: radial-gradient(ellipse 52% 44% at 50% 46%, rgba(0, 0, 0, 0.07) 38%, #000 100%);
+}
+#intro .intro-plasma canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent);
+}
+#intro.is-on .intro-plasma {
+  opacity: 0.82;
+}
+
+/* The hero */
+#intro .intro-hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(20px, 3.6vh, 34px);
+  width: 100%;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+#intro.is-on .intro-hero {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The figlet title: one block on wide screens, WEBGPU over -TRACE on narrow ones, each sized to fit */
+#intro .intro-title {
+  margin: 0;
+  font-weight: 400;
+}
+#intro .intro-fig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+  font-size: var(--fs);
+  line-height: 1.28;
+}
+#intro .intro-fig-wide {
+  --fs: min(17px, calc((100vw - 2 * var(--gutter)) / 60));
+}
+#intro .intro-fig-narrow {
+  --fs: min(15px, calc((100vw - 2 * var(--gutter)) / 33));
+  display: none;
+}
+@media (max-width: 760px) {
+  #intro .intro-fig-wide {
+    display: none;
+  }
+  #intro .intro-fig-narrow {
+    display: flex;
+  }
+}
+#intro .intro-fig-block {
+  position: relative;
+  display: block;
+  white-space: pre;
+  text-align: left;
+}
+#intro .intro-fig-ink {
+  display: block;
+  background: var(--ink) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 10px rgba(45, 212, 191, 0.45));
+  animation: ink-cycle 8s linear infinite;
+}
+#intro .intro-fig-ghost {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+#intro .intro-ghost-a {
+  color: var(--fuchsia);
+}
+#intro .intro-ghost-b {
+  color: var(--teal);
+}
+/* each block prints a row at a time (intro.js waits on these times) */
+#intro.is-on .intro-fig-block {
+  animation: intro-print 0.36s steps(6, end) calc(0.12s + var(--block) * 0.36s) backwards;
+}
+#intro.is-on .intro-ghost-a {
+  animation: intro-glitch-a 7s steps(1) 1.1s infinite;
+}
+#intro.is-on .intro-ghost-b {
+  animation: intro-glitch-b 7s steps(1) 1.1s infinite;
+}
+
+/* The tagline, typed in a box as wide as it ends, so it never shifts */
+#intro .intro-tagline {
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(12.5px, 3.5vw, 18px);
+  color: var(--dim);
+}
+#intro .intro-tagline-box {
+  display: inline-block;
+  width: 41ch;
+  max-width: 100%;
+  text-align: left;
+  white-space: pre;
+}
+
+/* The command to copy, and the repo */
+#intro .intro-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+#intro.is-cta .intro-cta {
+  opacity: 1;
+  transform: none;
+}
+#intro .intro-copy {
+  max-width: 100%;
+  padding: 12px 14px 12px 18px;
+  box-shadow:
+    0 0 0 1px rgba(94, 234, 212, 0.06),
+    0 10px 40px -12px rgba(45, 212, 191, 0.45);
+}
+#intro .intro-copy code {
+  color: var(--mint);
+  white-space: nowrap;
+}
+#intro .intro-copy-state {
+  min-width: 7ch;
+  padding-left: 12px;
+  border-left: 1px solid var(--line-strong);
+  font-size: 12px;
+  color: var(--dim);
+  text-align: left;
+  transition: color 0.2s;
+}
+#intro .intro-copy:hover .intro-copy-state {
+  color: var(--mint);
+}
+#intro .intro-copy.is-copied {
+  border-color: var(--green);
+}
+#intro .intro-copy.is-copied .intro-copy-state {
+  color: var(--green);
+}
+#intro .intro-gh {
+  padding: 12px 18px;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--text);
+}
+#intro .intro-gh:hover {
+  border-color: var(--line-strong);
+  background: rgba(94, 234, 212, 0.06);
+  color: var(--mint);
+}
+#intro .intro-gh-arrow {
+  color: var(--faint);
+}
+
+/* Scroll hint and corner brackets */
+#intro .intro-hint {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(18px, 4vh, 36px);
+  z-index: 1;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--dim);
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease 0.5s;
+}
+#intro.is-cta .intro-hint {
+  opacity: 1;
+  pointer-events: auto;
+}
+#intro .intro-hint:hover {
+  color: var(--mint);
+}
+#intro.is-cta .intro-hint-arrow {
+  display: inline-block;
+  color: var(--teal);
+  animation: intro-hint 1.6s steps(1) infinite;
+}
+#intro .intro-corner {
+  position: absolute;
+  z-index: 2;
+  font-size: 14px;
+  line-height: 1;
+  color: rgba(94, 234, 212, 0.55);
+  white-space: pre;
+  pointer-events: none;
+}
+#intro .intro-tl {
+  top: 14px;
+  left: 16px;
+}
+#intro .intro-tr {
+  top: 14px;
+  right: 16px;
+}
+#intro .intro-bl {
+  bottom: 14px;
+  left: 16px;
+}
+#intro .intro-br {
+  bottom: 14px;
+  right: 16px;
+}
+
+@media (max-width: 640px) {
+  #intro {
+    padding-top: 56px;
+  }
+  #intro .intro-plasma {
+    -webkit-mask-image: radial-gradient(ellipse 80% 34% at 50% 44%, rgba(0, 0, 0, 0.07) 40%, #000 100%);
+    mask-image: radial-gradient(ellipse 80% 34% at 50% 44%, rgba(0, 0, 0, 0.07) 40%, #000 100%);
+  }
+  #intro .intro-copy,
+  #intro .intro-gh {
+    font-size: 12.5px;
+  }
+  #intro .intro-copy {
+    gap: 8px;
+    padding: 11px 10px 11px 14px;
+  }
+  #intro .intro-copy-state {
+    min-width: 6.5ch;
+    padding-left: 8px;
+  }
+}
+
+@keyframes intro-print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes intro-glitch-a {
+  0% {
+    opacity: 0.85;
+    transform: translateX(-1ch);
+    clip-path: inset(16% 0 52% 0);
+  }
+  1.5% {
+    opacity: 0.85;
+    transform: translateX(2ch);
+    clip-path: inset(60% 0 18% 0);
+  }
+  3%,
+  100% {
+    opacity: 0;
+    transform: none;
+    clip-path: inset(0);
+  }
+}
+@keyframes intro-glitch-b {
+  0% {
+    opacity: 0.85;
+    transform: translateX(1ch);
+    clip-path: inset(66% 0 4% 0);
+  }
+  1.5% {
+    opacity: 0.85;
+    transform: translateX(-1ch);
+    clip-path: inset(2% 0 70% 0);
+  }
+  3%,
+  100% {
+    opacity: 0;
+    transform: none;
+    clip-path: inset(0);
+  }
+}
+@keyframes intro-hint {
+  50% {
+    opacity: 0.25;
+  }
+}

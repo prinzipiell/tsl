@@ -1,0 +1,608 @@
+/* 03 Effects: the recording's scope, each effect's cost, and the ways to give effects */
+
+#effects .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#effects h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+#effects code {
+  color: var(--mint);
+}
+
+/* The scope: a title bar, the readout, the trace and a chip per effect */
+#effects .fx-scope {
+  padding: 0;
+  overflow: hidden;
+}
+#effects .fx-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 12px 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+}
+#effects .fx-rec {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--red);
+}
+#effects .fx-rec i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+  animation: fx-blink 1.4s steps(1) infinite;
+}
+#effects .fx-scope.is-paused .fx-rec {
+  color: var(--faint);
+}
+#effects .fx-scope.is-paused .fx-rec i {
+  animation: none;
+  box-shadow: none;
+}
+@keyframes fx-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+#effects .fx-top-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#effects .fx-play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: rgba(94, 234, 212, 0.06);
+  color: var(--mint);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+#effects .fx-play:hover {
+  background: rgba(94, 234, 212, 0.12);
+  border-color: var(--teal);
+}
+#effects .fx-play-icon {
+  width: 1.4em;
+  font-size: 10px;
+  text-align: center;
+}
+#effects .fx-play:focus-visible,
+#effects .fx-chip:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+#effects .fx-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 32px;
+  padding: 22px 22px 6px;
+}
+#effects .fx-cap {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+#effects .fx-now-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+#effects .fx-now-name {
+  min-width: 10ch;
+  font-size: clamp(20px, 2.6vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #f1f5f9;
+}
+#effects .fx-state {
+  padding: 2px 10px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+#effects .fx-state[data-state='off'] {
+  color: var(--fuchsia);
+  border-color: rgba(240, 171, 252, 0.5);
+  background: rgba(232, 121, 249, 0.12);
+  box-shadow: 0 0 14px rgba(232, 121, 249, 0.25);
+}
+#effects .fx-state[data-state='on'] {
+  color: var(--teal);
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.06);
+}
+#effects .fx-state[data-state='done'] {
+  color: var(--green);
+  border-color: rgba(74, 222, 128, 0.45);
+  background: rgba(74, 222, 128, 0.08);
+}
+#effects .fx-round {
+  font-size: 12px;
+  color: var(--dim);
+}
+#effects .fx-cost {
+  text-align: right;
+}
+#effects .fx-cost-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#effects .fx-cost-value {
+  font-size: clamp(30px, 4.2vw, 46px);
+  font-weight: 800;
+  color: var(--fuchsia);
+  text-shadow: 0 0 22px rgba(232, 121, 249, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+#effects .fx-cost-unit {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--dim);
+}
+#effects .fx-spread {
+  min-width: 5ch;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+#effects .fx-screen {
+  position: relative;
+  height: clamp(220px, 26vw, 280px);
+  margin: 6px 8px 0;
+}
+#effects .fx-screen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#effects .fx-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 10px 22px 16px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+#effects .fx-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+#effects .fx-legend .fx-key-off {
+  background: rgba(232, 121, 249, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(240, 171, 252, 0.5);
+}
+#effects .fx-legend .fx-key-on {
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+}
+#effects .fx-legend .fx-key-trace {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--teal);
+  box-shadow: 0 0 6px var(--teal);
+  vertical-align: 3px;
+}
+#effects .fx-legend .fx-key-fps {
+  width: 14px;
+  height: 0;
+  border-top: 1px dashed var(--red);
+  border-radius: 0;
+  vertical-align: 3px;
+}
+#effects .fx-key-spike {
+  margin-right: 7px;
+  color: var(--teal);
+}
+
+#effects .fx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--line);
+}
+#effects .fx-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 12px 9px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(2, 4, 5, 0.5);
+  color: var(--dim);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+#effects .fx-chip:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+#effects .fx-chip[aria-current='true'] {
+  border-color: rgba(94, 234, 212, 0.55);
+  background: rgba(94, 234, 212, 0.07);
+  color: #f1f5f9;
+}
+#effects .fx-chip-ms {
+  font-weight: 700;
+  color: var(--fuchsia);
+  font-variant-numeric: tabular-nums;
+}
+#effects .fx-chip-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--tint);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+}
+
+/* Each effect's cost */
+#effects .fx-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+#effects .fx-table {
+  width: 100%;
+  font-size: 13.5px;
+}
+#effects .fx-table th,
+#effects .fx-table td {
+  padding: 6px 14px 6px 0;
+  vertical-align: middle;
+}
+#effects .fx-table thead th {
+  padding-bottom: 10px;
+}
+#effects .fx-name {
+  position: relative;
+  font-weight: 400;
+  color: var(--text);
+  transition: color 0.3s;
+}
+#effects .fx-row.is-now .fx-name {
+  color: var(--mint);
+}
+#effects .fx-table .fx-name,
+#effects .fx-table thead th:first-child {
+  padding-left: 16px;
+}
+#effects .fx-row.is-now .fx-name::before {
+  content: '›';
+  position: absolute;
+  left: 3px;
+  color: var(--teal);
+}
+#effects td.fx-ms {
+  font-weight: 700;
+  color: #f1f5f9;
+}
+#effects td.fx-pm {
+  font-size: 12px;
+  color: var(--dim);
+}
+#effects .fx-bar {
+  width: 100%;
+  min-width: 120px;
+}
+#effects .fx-head-track {
+  position: relative;
+  display: block;
+  height: 1.3em;
+}
+#effects .fx-fps {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#effects .fx-track {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+#effects .fx-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: var(--fuchsia-deep);
+  box-shadow: 0 0 12px rgba(232, 121, 249, 0.35);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1s cubic-bezier(0.16, 0.84, 0.24, 1) var(--d);
+}
+#effects .fx-mark {
+  position: absolute;
+  top: -10px;
+  bottom: -10px;
+  width: 1px;
+  background: rgba(226, 232, 240, 0.32);
+}
+#effects .fx-row {
+  opacity: 0;
+  transition: opacity 0.5s ease var(--d);
+}
+#effects .fx-table.is-on .fx-row {
+  opacity: 1;
+}
+#effects .fx-table.is-on .fx-fill {
+  transform: none;
+}
+#effects .fx-given {
+  padding-right: 0;
+}
+#effects .fx-costs .scroll-x {
+  padding-bottom: 4px;
+}
+#effects .fx-caption {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+/* How it was given: a tag colored like its flag */
+#effects .fx-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+#effects .fx-tag-export {
+  color: var(--teal);
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.06);
+}
+#effects .fx-tag-toggle {
+  color: var(--indigo);
+  border-color: rgba(165, 180, 252, 0.45);
+  background: rgba(129, 140, 248, 0.08);
+}
+#effects .fx-tag-hide {
+  color: var(--yellow);
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.07);
+}
+#effects .fx-flag-toggle {
+  color: var(--indigo);
+}
+#effects .fx-flag-hide {
+  color: var(--yellow);
+}
+
+#effects .fx-side {
+  display: grid;
+  gap: 16px;
+}
+/* The three ways, beside the costs */
+#effects .fx-side h3 {
+  margin: 0;
+}
+#effects .fx-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#effects .fx-tabs button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+#effects .fx-tabs [aria-selected='true'],
+#effects .fx-tabs button:hover {
+  opacity: 1;
+}
+#effects .fx-tabs .fx-tag {
+  padding: 3px 12px;
+  font-size: 12.5px;
+}
+#effects .fx-tabs [aria-selected='true'] .fx-tag {
+  box-shadow: 0 0 0 1px currentColor;
+}
+#effects .fx-way[hidden] {
+  display: none;
+}
+#effects .fx-way {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(7, 18, 26, 0.5);
+}
+#effects .fx-way h4 {
+  margin: 0;
+  font-size: 14px;
+  color: #f1f5f9;
+}
+#effects .fx-code {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid rgba(94, 234, 212, 0.08);
+  border-radius: 10px;
+  background: rgba(2, 4, 5, 0.8);
+  font-size: 12px;
+  line-height: 1.6;
+}
+#effects .fx-code code {
+  color: var(--text);
+}
+#effects .tok-k {
+  color: var(--fuchsia);
+}
+#effects .tok-s {
+  color: var(--yellow);
+}
+#effects .tok-c {
+  color: var(--faint);
+}
+#effects .tok-f {
+  color: var(--cyan);
+}
+#effects .fx-flagline {
+  overflow-x: auto;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--dim);
+}
+#effects .fx-way p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--dim);
+}
+#effects .fx-way .fx-way-run {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  color: var(--text);
+}
+
+@media (max-width: 960px) {
+  #effects .fx-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  #effects .fx-top {
+    padding-left: 18px;
+  }
+  #effects .fx-readout {
+    padding: 18px 18px 4px;
+  }
+  #effects .fx-cost {
+    text-align: left;
+  }
+  #effects .fx-cost-line {
+    justify-content: flex-start;
+  }
+  #effects .fx-screen {
+    margin: 4px 4px 0;
+  }
+  #effects .fx-legend {
+    padding: 8px 18px 14px;
+  }
+
+  /* the table: name and tag, then cost and ±, then the bar */
+  #effects .fx-table,
+  #effects .fx-table tbody {
+    display: block;
+  }
+  #effects .fx-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #effects .fx-table tr {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'name name given'
+      'ms pm .'
+      'bar bar bar';
+    align-items: center;
+    column-gap: 10px;
+    padding: 8px 0;
+  }
+  #effects .fx-table th,
+  #effects .fx-table td {
+    padding: 0;
+  }
+  #effects .fx-name {
+    grid-area: name;
+    white-space: normal;
+  }
+  #effects td.fx-ms {
+    grid-area: ms;
+  }
+  #effects td.fx-pm {
+    grid-area: pm;
+  }
+  #effects .fx-bar {
+    grid-area: bar;
+    min-width: 0;
+    padding-top: 6px;
+  }
+  #effects .fx-given {
+    grid-area: given;
+    justify-self: end;
+  }
+  #effects .fx-mark {
+    top: -3px;
+    bottom: -3px;
+  }
+}

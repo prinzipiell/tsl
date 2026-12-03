@@ -1,0 +1,234 @@
+/* 02 Passes: every pass, longest first, and how passes get their names */
+
+#passes .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#passes .ps-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* The table */
+#passes .ps-table {
+  width: 100%;
+  font-size: 13.5px;
+}
+#passes .ps-table th,
+#passes .ps-table td {
+  padding: 5px 16px 5px 0;
+  vertical-align: middle;
+}
+#passes .ps-table thead th {
+  padding-bottom: 10px;
+}
+#passes .ps-name {
+  font-weight: 400;
+  color: var(--text);
+}
+#passes .ps-to {
+  color: var(--dim);
+}
+#passes .ps-own {
+  color: var(--dim);
+  font-style: italic;
+}
+#passes td.ps-ms {
+  font-weight: 700;
+  color: #f1f5f9;
+}
+#passes .ps-bar {
+  width: 100%;
+  min-width: 140px;
+  padding-right: 0;
+}
+#passes .ps-head-track {
+  position: relative;
+  display: block;
+  height: 1.3em;
+}
+#passes .ps-fps {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#passes .ps-track {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+#passes .ps-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c) 35%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s cubic-bezier(0.16, 0.84, 0.24, 1) var(--d);
+}
+#passes .ps-mark {
+  position: absolute;
+  top: -10px;
+  bottom: -10px;
+  width: 1px;
+  background: rgba(226, 232, 240, 0.32);
+}
+
+/* Rows enter in turn, each flashing as it prints */
+#passes .ps-row,
+#passes .ps-total {
+  opacity: 0;
+  transition: opacity 0.35s ease var(--d);
+}
+#passes .ps-table.is-on .ps-row,
+#passes .ps-table.is-on .ps-total {
+  opacity: 1;
+}
+#passes .ps-table.is-on .ps-fill {
+  transform: none;
+}
+#passes .ps-table.is-on .ps-row > * {
+  animation: ps-flash 0.9s ease var(--d) backwards;
+}
+@keyframes ps-flash {
+  from {
+    background-color: rgba(94, 234, 212, 0.14);
+  }
+  to {
+    background-color: rgba(94, 234, 212, 0);
+  }
+}
+#passes .ps-row:hover > * {
+  background-color: rgba(94, 234, 212, 0.05);
+}
+
+#passes .ps-total th,
+#passes .ps-total td {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-weight: 400;
+}
+#passes .ps-total td.ps-ms {
+  color: #f1f5f9;
+  font-weight: 700;
+}
+#passes .ps-total-note {
+  text-align: left;
+}
+
+/* How passes get their names */
+#passes .ps-names h3 {
+  margin: 0 0 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+#passes .ps-names dl {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+#passes .ps-names dt code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(2, 4, 5, 0.6);
+  color: var(--mint);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+#passes .ps-names dt .ps-to {
+  color: var(--teal);
+}
+#passes .ps-names dd {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+#passes .ps-names dd b {
+  color: var(--teal);
+}
+#passes .ps-names-foot {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+
+@media (max-width: 960px) {
+  #passes .ps-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Narrow: name and time on a line, the bar under them */
+@media (max-width: 640px) {
+  #passes .ps-table,
+  #passes .ps-table tbody,
+  #passes .ps-table tfoot {
+    display: block;
+  }
+  #passes .ps-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #passes .ps-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 6px 0;
+  }
+  #passes .ps-table th,
+  #passes .ps-table td {
+    padding: 0;
+  }
+  #passes .ps-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #passes .ps-bar {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-top: 6px;
+  }
+  #passes .ps-mark {
+    top: -3px;
+    bottom: -3px;
+  }
+  #passes .ps-total {
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  #passes .ps-total th,
+  #passes .ps-total td {
+    padding-top: 6px;
+    border-top: 0;
+  }
+  #passes .ps-total-note {
+    padding-top: 0;
+  }
+}

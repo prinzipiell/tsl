@@ -1,0 +1,172 @@
+/* #boot: a terminal running webgpu-trace, memory dumps streaming down the sides of wide screens */
+
+#boot .boot-stage {
+  position: relative;
+}
+/* the attribute wins over the classes that set display, like .cursor */
+#boot [hidden] {
+  display: none !important;
+}
+
+/* the window runs on past its bottom, fading out, as the report goes on down the page */
+#boot .boot-term {
+  position: relative;
+  z-index: 1;
+  width: min(860px, 100%);
+  margin: 0 auto;
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent);
+}
+#boot .term-bar {
+  position: relative;
+  justify-content: center;
+}
+#boot .boot-title {
+  padding: 0 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#boot .boot-replay {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.4s,
+    color 0.2s,
+    border-color 0.2s;
+}
+#boot .is-done .boot-replay,
+#boot .boot-replay:focus-visible {
+  opacity: 1;
+}
+#boot .boot-replay:hover {
+  border-color: var(--line-strong);
+  color: var(--mint);
+}
+
+#boot .boot-log {
+  padding: 16px 18px 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+#boot .boot-ln {
+  min-height: 1.6em;
+}
+#boot .boot-ln.is-hidden {
+  visibility: hidden;
+}
+#boot .boot-cmd {
+  color: #f1f5f9;
+}
+#boot .boot-note,
+#boot .boot-spin {
+  color: var(--cyan);
+}
+#boot .boot-ok {
+  color: var(--green);
+}
+#boot .boot-page {
+  font-weight: 700;
+  color: var(--indigo);
+}
+#boot .boot-ln:is([data-kind='frame'], [data-kind='more']) {
+  white-space: pre;
+}
+
+#boot .boot-hex {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.55;
+  color: rgba(94, 234, 212, 0.16);
+  white-space: pre;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+}
+#boot .boot-hex.is-on {
+  opacity: 1;
+  animation: boot-flicker 0.18s steps(2) infinite;
+}
+/* out to the screen's edges, past the section's width */
+#boot .boot-hex-l {
+  left: calc((100% - 100vw) / 2 + var(--gutter));
+}
+#boot .boot-hex-r {
+  right: calc((100% - 100vw) / 2 + var(--gutter));
+  text-align: right;
+}
+@media (max-width: 1319px) {
+  #boot .boot-hex {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  #boot .boot-log {
+    padding: 12px;
+    font-size: 11.5px;
+  }
+  #boot .boot-title {
+    padding: 0 76px 0 0;
+    text-align: left;
+  }
+}
+
+@keyframes boot-flicker {
+  50% {
+    opacity: 0.7;
+  }
+}
+
+/* under the run once it ends, as the hero's hint is under the title */
+#boot .boot-next {
+  display: block;
+  width: fit-content;
+  margin: 4px auto 0;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--dim);
+  text-decoration: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease 0.3s;
+}
+#boot .is-done .boot-next {
+  opacity: 1;
+  pointer-events: auto;
+}
+#boot .boot-next:hover {
+  color: var(--mint);
+}
+/* the arrow bobs, prompting a scroll */
+#boot .boot-next span {
+  display: inline-block;
+  animation: boot-bob 1.6s ease-in-out infinite;
+}
+@keyframes boot-bob {
+  50% {
+    transform: translateY(4px);
+  }
+}

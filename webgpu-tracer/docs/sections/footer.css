@@ -1,0 +1,97 @@
+/* #footer: a rule drawn out from the mark, a few small lines, and a last prompt */
+
+#footer {
+  position: relative;
+  z-index: 1;
+  padding: clamp(48px, 8vh, 88px) var(--gutter) clamp(36px, 6vh, 64px);
+  font-size: 13px;
+  color: var(--dim);
+}
+#footer .footer-inner {
+  max-width: var(--width);
+  margin: 0 auto;
+  text-align: center;
+}
+#footer p {
+  margin: 0;
+}
+
+#footer .footer-rule {
+  display: flex;
+  align-items: center;
+  gap: 1.5ch;
+  margin-bottom: 28px;
+  line-height: 1;
+}
+#footer .footer-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: rgba(94, 234, 212, 0.35);
+  transform: scaleX(0);
+  transition: transform 1.2s cubic-bezier(0.16, 0.84, 0.24, 1) 0.1s;
+}
+#footer .footer-line-l {
+  direction: rtl;
+  transform-origin: right;
+}
+#footer .footer-line-r {
+  transform-origin: left;
+}
+#footer.is-in .footer-line {
+  transform: none;
+}
+#footer .footer-mark {
+  flex: none;
+  font-size: 15px;
+  font-weight: 700;
+}
+#footer .footer-prompt {
+  color: var(--teal);
+  text-shadow: 0 0 10px rgba(45, 212, 191, 0.5);
+}
+#footer .footer-name {
+  background: var(--ink) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: ink-cycle 8s linear infinite;
+}
+
+#footer .footer-tag {
+  color: var(--text);
+}
+#footer .footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 1.2ch;
+  margin-top: 10px;
+}
+#footer .footer-dot {
+  color: var(--faint);
+}
+#footer .footer-note {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--faint);
+}
+#footer .footer-shell {
+  display: inline-block;
+  margin-top: 28px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: left;
+  white-space: pre;
+}
+#footer .footer-exit {
+  color: var(--faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #footer .footer-line {
+    transform: none;
+  }
+}

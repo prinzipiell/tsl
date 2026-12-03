@@ -1,0 +1,41 @@
+/* Shaders: the list beside the picked shader's detail, one over the other where they don't fit side by side */
+#shaders :is(.ex, dl, .shots) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--min, 180px)), 1fr));
+  gap: 12px 16px;
+  align-items: start;
+}
+#shaders .ex {
+  container-type: inline-size;
+}
+#shaders .list {
+  position: sticky;
+  top: 52px;
+}
+/* in one column, narrower than two of shaders.js' --min: 420px and the gap, a stuck list would cover the detail */
+@container (width < 856px) {
+  #shaders .list {
+    position: static;
+  }
+}
+#shaders :is(.detail, .detail > div, .shots > button) {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+#shaders .detail {
+  gap: 18px;
+}
+#shaders .units {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(48px, 1fr) 4ch;
+  gap: 3px 10px;
+  align-items: center;
+}
+#shaders .span {
+  grid-column: span 2;
+}
+#shaders canvas {
+  height: auto;
+  background: var(--bg);
+}

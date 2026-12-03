@@ -1,0 +1,67 @@
+#overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px 28px;
+  padding-top: 32px;
+  overflow-wrap: anywhere;
+}
+#overview h1 {
+  font-size: 20px;
+}
+#overview p {
+  margin-top: 6px;
+}
+#overview .shot {
+  justify-self: start;
+  padding: 0;
+  cursor: zoom-in;
+}
+#overview img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+#overview dialog {
+  padding: 0;
+  border: 0;
+}
+#overview dialog img {
+  max-height: calc(100vh - 64px);
+}
+#overview dialog::backdrop {
+  background: #000b;
+}
+#overview .figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 48px;
+  margin-top: 28px;
+}
+#overview .figs > div {
+  display: grid;
+}
+#overview .big {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+#overview .big small {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--dim);
+}
+#overview .meter {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  margin-top: 18px;
+  text-decoration: none;
+}
+#overview .meter .bar {
+  height: 10px;
+}
+@media (max-width: 760px) {
+  #overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

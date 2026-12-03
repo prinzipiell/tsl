@@ -1,0 +1,302 @@
+/* 07 GPU memory */
+
+#memory {
+  --low: #6f8191;
+}
+
+#memory .mm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#memory .mm-board {
+  margin-top: 18px;
+}
+#memory .mm-bar-note {
+  margin-left: auto;
+}
+#memory .mm-body {
+  padding: 16px clamp(12px, 2.4vw, 22px) 18px;
+}
+
+/* Tables */
+#memory .mm-board .tt th,
+#memory .mm-board .tt td {
+  padding: 6px 18px 6px 0;
+}
+#memory .mm-board .tt :is(th, td):first-child {
+  padding-left: 10px;
+}
+#memory .mm-board .tt tbody th {
+  font-weight: 500;
+}
+#memory .mm-board .tt tbody tr > * {
+  transition: background-color 0.2s;
+}
+#memory .mm-board .tt tbody tr.is-current > * {
+  background-color: rgba(94, 234, 212, 0.075);
+}
+#memory .mm-board .tt tbody tr.is-current > :first-child {
+  box-shadow: inset 2px 0 0 var(--c, var(--teal));
+}
+#memory .mm-name {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8ch;
+  cursor: pointer;
+  border-radius: 4px;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+#memory .mm-name::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent);
+}
+#memory .mm-name:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+#memory .mm-size {
+  font-weight: 700;
+  color: #f1f5f9;
+}
+#memory .mm-size span {
+  display: inline-block;
+  min-width: 7ch;
+  text-align: right;
+}
+#memory .mm-metal,
+#memory .mm-count {
+  color: var(--dim);
+}
+#memory .mm-shape {
+  text-align: left;
+  color: var(--dim);
+}
+#memory .mm-largest thead th.mm-shape {
+  color: #f1f5f9;
+}
+
+#memory .mm-kinds thead :is(th, td) {
+  height: 0;
+  padding: 0;
+}
+#memory .mm-kinds tbody :is(th, td) {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+#memory .mm-kinds .mm-barcell {
+  width: 40%;
+  min-width: 90px;
+}
+#memory .mm-kinds .mm-count {
+  text-align: right;
+}
+#memory .mm-kinds .mm-total > * {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#memory .mm-kinds .mm-total th {
+  padding-left: calc(10px + 9px + 0.8ch);
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+/* The memory map */
+#memory .mm-map {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+#memory .mm-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 1.6em;
+  margin: 0 0 14px;
+  overflow: hidden;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--dim);
+}
+#memory .mm-head {
+  color: var(--teal);
+}
+#memory .mm-at {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--mint);
+}
+#memory .mm-what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#memory .mm-map:not(.is-done) .mm-head {
+  animation: mm-blink 0.7s steps(1) infinite;
+}
+@keyframes mm-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+#memory .mm-wrap {
+  position: relative;
+}
+#memory .mm-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 3px 12px;
+}
+#memory .mm-addr {
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(148, 163, 184, 0.35);
+  transition: color 0.3s var(--d, 0ms);
+}
+#memory .is-on .mm-addr {
+  color: var(--low);
+}
+#memory .mm-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 3px;
+}
+#memory .mm-cell {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.07);
+  transition: opacity 0.25s;
+}
+/* each block's color, on a layer of its own that fades and grows in at its delay: opacity and transform alone move */
+#memory .mm-cell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--c) 80%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 28%, transparent);
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.3s ease-out var(--d, 0ms),
+    transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1.3) var(--d, 0ms);
+}
+#memory .is-filling .mm-cell::before {
+  will-change: opacity, transform;
+}
+#memory .is-on .mm-cell::before {
+  opacity: 1;
+  transform: none;
+}
+#memory .mm-cell[data-alt]::before {
+  background: color-mix(in srgb, var(--c) 52%, transparent);
+}
+#memory .mm-cell[data-rest]::before {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--c) 55%, transparent) 0 2px,
+    color-mix(in srgb, var(--c) 16%, transparent) 2px 4px
+  );
+}
+#memory .mm-grid.has-hot .mm-cell:not(.hot) {
+  opacity: 0.2;
+}
+
+#memory .mm-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  max-width: min(320px, 100%);
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: rgba(4, 8, 12, 0.95);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.85);
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+#memory .mm-tip[hidden] {
+  display: none;
+}
+#memory .mm-tip-name {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#memory .mm-tip b {
+  color: #f1f5f9;
+}
+#memory .mm-tip-addr {
+  margin-top: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--low);
+}
+
+#memory .mm-scale {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--low);
+}
+#memory .mm-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+#memory .mm-key::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: var(--c);
+  vertical-align: -1px;
+}
+#memory .mm-key-rest::before {
+  background: repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.7) 0 2px, rgba(148, 163, 184, 0.15) 2px 4px);
+}
+
+@media (max-width: 640px) {
+  #memory .mm-board .tt th,
+  #memory .mm-board .tt td {
+    padding-right: 14px;
+  }
+  #memory .mm-addr {
+    font-size: 9.5px;
+  }
+  #memory .mm-grid {
+    gap: 2px 8px;
+  }
+  #memory .mm-row {
+    gap: 2px;
+  }
+}

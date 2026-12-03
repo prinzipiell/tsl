@@ -1,0 +1,308 @@
+/* Tokens, both themes: core.js sets data-theme, from the system's when the reader hasn't picked one */
+:root {
+  color-scheme: light;
+  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --bg: #f6f8fa;
+  --bg2: #fff;
+  --line: #0f172a1f;
+  --track: #0f172a12;
+  --hover: #0f172a0a;
+  --text: #0f1b26;
+  --dim: #4b5b68;
+  --faint: #7b8a96;
+  --teal: #0f9b8e;
+  --magenta: #b62fc4;
+  --amber: #b7791f;
+  --indigo: #4f46e5;
+  --green: #15803d;
+  --red: #dc2626;
+  --slate: #64748b;
+  --terracotta: #c2410c;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #04080c;
+  --bg2: #07121a;
+  --line: #94a3b829;
+  --track: #94a3b81a;
+  --hover: #94a3b80f;
+  --text: #d5dee7;
+  --dim: #8a9aa8;
+  --faint: #6f8191;
+  --teal: #5eead4;
+  --magenta: #e879f9;
+  --amber: #fbbf24;
+  --indigo: #818cf8;
+  --green: #4ade80;
+  --red: #f87171;
+  --slate: #e2e8f0;
+  --terracotta: #d7875f;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.55 var(--mono);
+}
+a {
+  color: inherit;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--teal);
+}
+main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 20px 96px;
+}
+main > section {
+  padding-top: 56px;
+  scroll-margin-top: 40px;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+  font-size: inherit;
+}
+h2 {
+  font-size: 22px;
+  line-height: 1.3;
+}
+h2 + p,
+.dim {
+  color: var(--dim);
+}
+h2 + p {
+  margin: 4px 0 20px;
+  max-width: 90ch;
+}
+.faint {
+  color: var(--faint);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+/* cards one under another, not those a grid lays out */
+section > .card + .card {
+  margin-top: 12px;
+}
+/* a wrapping row of controls */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+[hidden] {
+  display: none !important;
+}
+canvas {
+  display: block;
+  width: 100%;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  padding: 5px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+th {
+  font-weight: 600;
+  color: var(--dim);
+}
+tbody tr:hover,
+tr.on {
+  background: var(--hover);
+}
+/* a bar of `--w`, from 0 to 1, in `--c`, with a mark at `--m` when it has one */
+.bar {
+  position: relative;
+  display: block;
+  min-width: 48px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(min(var(--w), 1) * 100%);
+  border-radius: inherit;
+  background: var(--c, var(--magenta));
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-reveal]:not(.in) .bar > i {
+  transform: scaleX(0);
+}
+.bar[style*='--m']::after {
+  content: '';
+  position: absolute;
+  inset: -3px auto -3px calc(var(--m) * 100%);
+  width: 1px;
+  background: var(--dim);
+}
+/* a color's swatch, in `--c` */
+.sw {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--c);
+}
+.chip,
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 9px;
+}
+.chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border-radius: 99px;
+  color: var(--dim);
+  text-decoration: none;
+}
+button {
+  cursor: pointer;
+}
+/* a row's name, as a button */
+:is(td, th) > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+button:hover,
+.chip:hover {
+  border-color: var(--dim);
+}
+[aria-pressed='true'],
+[aria-selected='true'] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.over {
+  color: var(--red);
+}
+.warn {
+  color: var(--amber);
+}
+.ok {
+  color: var(--green);
+}
+.ink {
+  background: linear-gradient(90deg, var(--teal), var(--indigo), var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+#nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 10px 20px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+#nav a {
+  color: var(--dim);
+  text-decoration: none;
+}
+/* the name, the favicon's mark before it, ruled off from the sections' links */
+#nav .brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-right: 20px;
+  border-right: 1px solid var(--line);
+  font-size: 17px;
+}
+#nav .mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #04080c;
+  color: #5eead4;
+  font-size: 13px;
+  font-weight: 800;
+}
+#nav .links {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#nav .links a {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+#nav .links a.on,
+#nav .links a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+#tip {
+  position: fixed;
+  z-index: 10;
+  max-width: 380px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg2);
+  box-shadow: 0 8px 24px #0004;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

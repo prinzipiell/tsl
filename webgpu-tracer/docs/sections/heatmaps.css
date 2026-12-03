@@ -1,0 +1,326 @@
+/* 05 Heatmaps: a terminal holding the map, its tabs and legend */
+
+#heatmaps .hm-term .term-bar {
+  gap: 16px;
+  min-width: 0;
+}
+#heatmaps .hm-bar-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#heatmaps .hm-bar-meta {
+  margin-left: auto;
+  flex: none;
+  color: var(--faint);
+}
+
+#heatmaps .hm-body {
+  padding: clamp(14px, 2.6vw, 24px);
+}
+
+#heatmaps .hm-pass {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 1.6ch;
+  font-size: 13.5px;
+  margin-bottom: 12px;
+}
+
+/* Tabs */
+#heatmaps .hm-tabs-label {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+/* the maps as tabs, each with its preview and what it shows */
+#heatmaps .hm-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 10px 0 18px;
+}
+#heatmaps .hm-tab {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font: 12.5px/1.35 var(--mono);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+#heatmaps .hm-tab:hover {
+  border-color: var(--line-strong);
+}
+#heatmaps .hm-tab[aria-selected='true'] {
+  border-color: var(--teal);
+  background: rgba(94, 234, 212, 0.06);
+  box-shadow: 0 0 18px -6px rgba(94, 234, 212, 0.55);
+}
+#heatmaps .hm-tab:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+#heatmaps .hm-thumb {
+  width: 100%;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  image-rendering: pixelated;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+#heatmaps .hm-tab:is(:hover, [aria-selected='true']) .hm-thumb {
+  opacity: 1;
+}
+#heatmaps .hm-tab[aria-selected='true'] b {
+  color: var(--mint);
+}
+#heatmaps .hm-tab-about {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* The map's head, its file, then the map */
+#heatmaps .hm-head {
+  font-size: 14px;
+}
+#heatmaps .hm-path {
+  margin: 2px 0 14px;
+  color: var(--cyan);
+  opacity: 0.62;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+#heatmaps .hm-frame {
+  position: relative;
+  max-width: 980px;
+  margin: 0 auto;
+  border-radius: 6px;
+  background: #020405;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 60px -30px rgba(0, 0, 0, 0.9),
+    0 0 80px -40px rgba(94, 234, 212, 0.35);
+  cursor: crosshair;
+  touch-action: pan-y;
+  outline: none;
+}
+#heatmaps .hm-frame:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--teal),
+    0 24px 60px -30px rgba(0, 0, 0, 0.9);
+}
+#heatmaps .hm-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 192 / 108;
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+
+#heatmaps .hm-probe {
+  position: absolute;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px #f8fafc,
+    0 0 0 2px rgba(2, 4, 5, 0.8),
+    0 0 14px 2px rgba(94, 234, 212, 0.75);
+}
+#heatmaps .hm-readout {
+  position: absolute;
+  z-index: 2;
+  min-width: 180px;
+  padding: 9px 12px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: rgba(2, 4, 5, 0.92);
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(6px);
+  font-size: 12px;
+  line-height: 1.55;
+  pointer-events: none;
+}
+#heatmaps .hm-ro-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8ch;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+#heatmaps .hm-ro-head b {
+  color: #f1f5f9;
+}
+#heatmaps .hm-ro-head .dim {
+  margin-left: auto;
+  padding-left: 1.5ch;
+}
+#heatmaps .hm-readout dl {
+  margin: 0;
+}
+#heatmaps .hm-readout dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 2ch;
+  color: var(--dim);
+}
+#heatmaps .hm-readout dt,
+#heatmaps .hm-readout dd {
+  margin: 0;
+}
+#heatmaps .hm-readout dd {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+#heatmaps .hm-readout dl > div.on dt,
+#heatmaps .hm-readout dl > div.on dd {
+  color: var(--mint);
+  font-weight: 700;
+}
+
+/* Legend: the scale, the draw calls' shares, and those costlier per pixel */
+#heatmaps .hm-legend {
+  display: grid;
+  gap: 8px;
+  max-width: 980px;
+  margin: 16px auto 0;
+  font-size: 13px;
+}
+#heatmaps .hm-scale,
+#heatmaps .hm-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 1ch;
+}
+#heatmaps .hm-dark {
+  margin-right: 2ch;
+}
+#heatmaps .hm-cells {
+  display: inline-flex;
+  line-height: 1;
+  letter-spacing: 0;
+}
+#heatmaps .hm-key {
+  min-width: 9ch;
+}
+#heatmaps .hm-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.8ch;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+#heatmaps .hm-chip:hover,
+#heatmaps .hm-chip[aria-pressed='true'] {
+  border-color: var(--line-strong);
+  background: rgba(94, 234, 212, 0.08);
+}
+#heatmaps .hm-chip:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+#heatmaps .hm-sw {
+  color: var(--swatch);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--swatch) 60%, transparent);
+}
+
+/* The gray tiles' switch and the hint */
+#heatmaps .hm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 24px;
+  max-width: 980px;
+  margin: 16px auto 0;
+  font-size: 12.5px;
+}
+#heatmaps .hm-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1ch;
+  color: var(--dim);
+  cursor: pointer;
+}
+#heatmaps .hm-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+#heatmaps .hm-box::before {
+  content: '[ ]';
+  color: var(--faint);
+}
+#heatmaps .hm-switch input:checked + .hm-box::before {
+  content: '[x]';
+  color: var(--teal);
+}
+#heatmaps .hm-switch input:focus-visible + .hm-box {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+#heatmaps .hm-switch:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+#heatmaps .hm-tip {
+  max-width: 980px;
+  margin: 14px auto 0;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  font-size: 13.5px;
+  color: var(--text);
+}
+#heatmaps .hm-tip::before {
+  content: '› ';
+  color: var(--teal);
+}
+
+#heatmaps .hm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  #heatmaps .hm-bar-meta {
+    display: none;
+  }
+  #heatmaps .hm-legend {
+    font-size: 12px;
+  }
+  #heatmaps .hm-key {
+    min-width: 0;
+  }
+  #heatmaps .hm-readout {
+    min-width: 150px;
+    font-size: 11px;
+  }
+}

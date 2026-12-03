@@ -1,0 +1,58 @@
+{
+  "name": "webgpu-trace",
+  "version": "0.1.0",
+  "description": "Profile your WebGPU scenes, with Xcode on macOS and timestamp queries on Windows and Linux",
+  "keywords": [
+    "webgpu",
+    "three",
+    "three.js",
+    "gpu",
+    "performance",
+    "profiling",
+    "profiler",
+    "benchmark",
+    "frame-time",
+    "fps",
+    "instruments",
+    "xctrace",
+    "metal",
+    "macos",
+    "windows",
+    "d3d12",
+    "cli"
+  ],
+  "homepage": "https://github.com/marcofugaro/webgpu-trace#readme",
+  "bugs": {
+    "url": "https://github.com/marcofugaro/webgpu-trace/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marcofugaro/webgpu-trace.git"
+  },
+  "license": "MIT",
+  "author": "Marco Fugaro",
+  "type": "module",
+  "bin": {
+    "webgpu-trace": "webgpu-trace.js"
+  },
+  "files": [
+    "webgpu-trace.js",
+    "lib/"
+  ],
+  "dependencies": {
+    "chalk": "^6.0.1",
+    "cli-spinners": "^3.4.0",
+    "happy-dom": "^21.0.4",
+    "sharp": "^0.35.5",
+    "terminal-image": "^5.0.1",
+    "webgpu": "^0.6.2"
+  },
+  "engines": {
+    "node": ">=22.15"
+  },
+  "os": [
+    "darwin",
+    "win32",
+    "linux"
+  ]
+}

@@ -1,0 +1,387 @@
+/* 01 GPU time: the headline readings, and the frame and channel bars split by pass */
+
+#gpu-time .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The headline */
+#gpu-time .gt-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+#gpu-time .gt-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 190px;
+  overflow: hidden;
+}
+#gpu-time .gt-stat-label {
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+#gpu-time .gt-stat-label::before {
+  content: '› ';
+  color: var(--teal);
+}
+#gpu-time .gt-stat-value {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: auto;
+}
+#gpu-time .gt-stat-foot {
+  font-size: 12px;
+  color: var(--dim);
+}
+#gpu-time .gt-matrix {
+  --cell: clamp(7.5px, 1.05vw, 12px);
+  min-height: calc(var(--cell) * 7);
+}
+#gpu-time .gt-unit {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--dim);
+}
+#gpu-time .gt-stat-frame .gt-unit {
+  font-size: clamp(20px, 2.4vw, 30px);
+  color: var(--fuchsia);
+  text-shadow: 0 0 14px rgba(232, 121, 249, 0.45);
+}
+#gpu-time .gt-big {
+  font-size: clamp(44px, 5.2vw, 64px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+}
+#gpu-time .gt-big.over {
+  color: var(--red);
+  text-shadow: 0 0 22px rgba(248, 113, 113, 0.4);
+}
+
+/* The budget meter: teal up to the budget, red past it */
+#gpu-time .gt-meter {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.1);
+}
+#gpu-time .gt-meter::after {
+  content: '';
+  position: absolute;
+  left: var(--budget);
+  top: -5px;
+  bottom: -5px;
+  width: 1px;
+  background: rgba(226, 232, 240, 0.7);
+}
+#gpu-time .gt-meter-in,
+#gpu-time .gt-meter-over {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+#gpu-time .gt-meter-in {
+  left: 0;
+  width: var(--in);
+  border-radius: 3px 0 0 3px;
+  background: var(--teal);
+  box-shadow: 0 0 10px rgba(94, 234, 212, 0.4);
+  transition-delay: 0.35s;
+}
+#gpu-time .gt-meter-over {
+  left: var(--in);
+  right: 0;
+  border-radius: 0 3px 3px 0;
+  background: var(--red);
+  box-shadow: 0 0 12px rgba(248, 113, 113, 0.55);
+  transition-delay: 1.1s;
+}
+#gpu-time .gt-stat.is-in .gt-meter-in,
+#gpu-time .gt-stat.is-in .gt-meter-over {
+  transform: none;
+}
+
+/* The graph: a label, a time, a bar and its share past the budget, in columns every row shares */
+#gpu-time .gt-graph {
+  margin-top: 14px;
+  font-size: 14px;
+}
+#gpu-time .gt-row {
+  display: grid;
+  grid-template-columns: 9ch 9ch minmax(0, 1fr) 5ch;
+  align-items: center;
+  column-gap: 16px;
+}
+#gpu-time .gt-row-frame {
+  padding-top: 26px;
+}
+#gpu-time .gt-label {
+  color: var(--text);
+}
+#gpu-time .gt-ms {
+  text-align: right;
+  font-weight: 700;
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#gpu-time .gt-bar {
+  position: relative;
+  min-width: 0;
+}
+#gpu-time .gt-track {
+  position: relative;
+  height: 20px;
+  border-left: 1px solid var(--faint);
+  background: rgba(148, 163, 184, 0.05);
+}
+#gpu-time .gt-channels {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+#gpu-time .gt-channels .gt-track {
+  height: 14px;
+}
+#gpu-time .gt-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  background: repeating-linear-gradient(-45deg, rgba(248, 113, 113, 0.13) 0 1px, transparent 1px 6px);
+}
+#gpu-time .gt-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--c);
+  box-shadow: inset -1px 0 0 rgba(2, 4, 5, 0.85);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform var(--t) linear var(--d),
+    opacity 0.2s ease,
+    filter 0.2s ease;
+  cursor: pointer;
+}
+#gpu-time .gt-graph.is-grown .gt-seg {
+  transform: none;
+}
+#gpu-time .gt-mark {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: rgba(226, 232, 240, 0.6);
+  z-index: 2;
+  pointer-events: none;
+}
+#gpu-time .gt-fps {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+  transition: color 0.4s ease var(--cross, 0ms);
+}
+#gpu-time .gt-over {
+  font-weight: 700;
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s ease var(--cross, 0ms);
+}
+#gpu-time .gt-graph.is-grown .gt-over {
+  opacity: 1;
+}
+#gpu-time .gt-graph.is-grown .gt-row-frame .gt-fps {
+  color: #fca5a5;
+}
+/* the frame crossing the 60 fps line flashes it red */
+#gpu-time .gt-graph.is-grown .gt-row-frame .gt-mark {
+  animation: gt-cross 1.2s ease var(--cross, 0ms) both;
+}
+@keyframes gt-cross {
+  0% {
+    background: rgba(226, 232, 240, 0.6);
+    box-shadow: none;
+  }
+  18% {
+    background: #fecaca;
+    box-shadow: 0 0 14px 2px rgba(248, 113, 113, 0.9);
+  }
+  100% {
+    background: rgba(248, 113, 113, 0.9);
+    box-shadow: 0 0 6px rgba(248, 113, 113, 0.5);
+  }
+}
+
+/* The legend: a key per pass, lit with it in every bar */
+#gpu-time .gt-legend {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  column-gap: 28px;
+  margin: 18px 0 0 calc(18ch + 32px);
+  padding: 0;
+}
+#gpu-time .gt-legend li {
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.4s ease var(--d),
+    transform 0.4s ease var(--d);
+}
+#gpu-time .gt-graph.is-grown .gt-legend li {
+  opacity: 1;
+  transform: none;
+}
+#gpu-time .gt-key {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease,
+    background 0.2s ease;
+}
+#gpu-time .gt-key:hover,
+#gpu-time .gt-key.is-lit {
+  background: rgba(94, 234, 212, 0.07);
+}
+#gpu-time .gt-key[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+#gpu-time .gt-key:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 0;
+}
+#gpu-time .gt-sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 50%, transparent);
+}
+#gpu-time .gt-key-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#gpu-time .gt-key-ms {
+  font-weight: 700;
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A lit pass: the others dim */
+#gpu-time .gt-graph.has-lit .gt-seg:not(.is-lit),
+#gpu-time .gt-graph.has-lit .gt-key:not(.is-lit) {
+  opacity: 0.2;
+}
+#gpu-time .gt-seg.is-lit {
+  z-index: 1;
+  filter: brightness(1.12) saturate(1.1);
+  box-shadow:
+    inset -1px 0 0 rgba(2, 4, 5, 0.85),
+    0 0 16px color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+#gpu-time .gt-readout {
+  min-height: 3.4em;
+  margin: 24px 0 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  font-size: 13px;
+  color: var(--text);
+}
+#gpu-time .gt-readout b {
+  color: #f1f5f9;
+}
+#gpu-time .gt-readout .gt-sw {
+  margin-right: 8px;
+  vertical-align: -1px;
+}
+
+@media (max-width: 900px) {
+  #gpu-time .gt-stats {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  #gpu-time .gt-stat-frame {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  #gpu-time .gt-stat {
+    min-height: 150px;
+  }
+  #gpu-time .gt-big {
+    font-size: 40px;
+  }
+  #gpu-time .gt-graph {
+    font-size: 13px;
+  }
+  #gpu-time .gt-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label ms over'
+      'bar bar bar';
+    row-gap: 8px;
+    column-gap: 12px;
+  }
+  #gpu-time .gt-row-frame {
+    padding-top: 0;
+    row-gap: 30px;
+  }
+  #gpu-time .gt-label {
+    grid-area: label;
+  }
+  #gpu-time .gt-ms {
+    grid-area: ms;
+    text-align: left;
+  }
+  #gpu-time .gt-bar {
+    grid-area: bar;
+  }
+  #gpu-time .gt-over {
+    grid-area: over;
+  }
+  #gpu-time .gt-legend {
+    margin-left: 0;
+  }
+  #gpu-time .gt-channels {
+    gap: 16px;
+  }
+}

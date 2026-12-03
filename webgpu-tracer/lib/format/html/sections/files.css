@@ -1,0 +1,25 @@
+#files ul {
+  list-style: none;
+  margin: 0;
+  padding-block: 4px;
+}
+#files li {
+  display: grid;
+  grid-template-columns: 13ch 1fr auto;
+  gap: 0 12px;
+  align-items: baseline;
+  padding: 8px 0;
+}
+#files li + li {
+  border-top: 1px solid var(--line);
+}
+#files li > .dim {
+  grid-column: 2;
+}
+#files li > span,
+#files footer {
+  overflow-wrap: anywhere;
+}
+#files footer {
+  margin-top: 24px;
+}

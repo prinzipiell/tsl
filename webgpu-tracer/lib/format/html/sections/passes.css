@@ -1,0 +1,36 @@
+#passes tr.sel > th {
+  box-shadow: inset 2px 0 var(--teal);
+}
+#passes th.b {
+  width: 30%;
+}
+#passes .more > td {
+  white-space: normal;
+  padding: 6px 10px 20px 26px;
+}
+#passes .more > td > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 16px 32px;
+}
+#passes h3,
+#passes dl {
+  margin: 0 0 4px;
+}
+#passes dl {
+  display: grid;
+  grid-template-columns: auto auto minmax(48px, 1fr);
+  gap: 2px 10px;
+  align-items: center;
+}
+#passes canvas {
+  max-width: 320px;
+}
+@media (max-width: 640px) {
+  #passes .wide {
+    display: none;
+  }
+  #passes th[scope='row'] {
+    white-space: normal;
+  }
+}

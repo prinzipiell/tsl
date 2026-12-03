@@ -1,0 +1,16 @@
+#effects .card > p {
+  margin-top: 10px;
+}
+#effects canvas {
+  height: 220px;
+  margin-top: 10px;
+}
+#effects td svg {
+  display: block;
+  width: 100%;
+  min-width: 120px;
+  overflow: visible;
+}
+#effects tbody tr {
+  cursor: pointer;
+}
